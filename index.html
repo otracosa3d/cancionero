@@ -236,7 +236,8 @@ const setCfg = (k, v) => { cfg[k] = v; save("cfg", cfg); look(); };
 const look = () => { document.documentElement.dataset.t = cfg.tema; document.documentElement.style.setProperty("--fs", cfg.fs + "px"); };
 let view = "lib", S = null, P = [], N = 0, q = "", cur = 0, play = false, rec = false, t0 = 0, acc = 0, recD = [], optsOpen = false, draft = null;
 const keep = () => { save("songs", songs); };
-const key = s => { const l = parse(s.x).find(l => l.s?.some(p => p.c)); return l ? name(l.s.find(p => p.c).c, s.tr) : ""; };
+const tonos = new Map(), key = s => { const k = s.id + s.tr + cfg.not, o = tonos.get(k); if (o?.x === s.x) return o.v; const v = tono(s); tonos.set(k, { x: s.x, v }); return v; }; // con cientos de canciones, calcularlo cada vez es lento
+const tono = s => { const l = parse(s.x).find(l => l.s?.some(p => p.c)); return l ? name(l.s.find(p => p.c).c, s.tr) : ""; };
 
 /* ================= pantallas ================= */
 const b = (a, t, c = "", v = "", x = "") => `<button type="button" class="${c}" data-a="${a}" data-v="${v}" ${x}>${t}</button>`;
@@ -267,14 +268,14 @@ function lib(){
     <p class="dim sm">Las canciones quedan solo en este navegador. Guarda un respaldo para pasarlas a otro celular o por si borras los datos.</p></div>`;
 }
 function imp(){
-  const nue = found.songs.filter(s => !dup(s)).length, rep = found.songs.length - nue;
+  const ya = fichas(), nue = found.songs.filter(s => !ya.has(ficha(s))).length, rep = found.songs.length - nue;
   app.innerHTML = `<div class="st"><h2>Encontré ${found.songs.length} canciones</h2>
     <p class="dim">${rep ? `${rep} ya ${rep === 1 ? "está" : "están"} en tu cancionero y no se ${rep === 1 ? "repetirá" : "repetirán"}. ` : ""}Revisa los títulos antes de guardar. Después puedes corregir cualquiera con «Editar».</p>
     <label>Guardarlas también en una lista llamada<input id="ln" value="${esc(found.n)}" autocomplete="off"></label>
     <div class="row">${b("saveImp", nue ? `Guardar ${nue} ${nue === 1 ? "canción" : "canciones"}` : "Guardar la lista", "pri")}${b("back", "Cancelar")}</div>
     <ul class="songs">${found.songs.map(s => `<li style="padding:12px 2px"><span><b>${esc(s.t)}</b><span class="dim">${esc(s.a)}</span></span></li>`).join("")}</ul></div>`;
 }
-const dup = s => songs.find(o => norm(o.t) === norm(s.t) && norm(o.a) === norm(s.a));
+const ficha = s => norm(s.t) + "|" + norm(s.a), fichas = () => new Map(songs.map(s => [ficha(s), s]));
 /* lee el PDF aquí mismo: el archivo no sale del celular */
 async function leerPDF(file){
   view = "lib"; app.innerHTML = `<div class="st" style="padding-top:30vh"><h2 id="st">Leyendo el PDF…</h2><p class="dim">Puede tardar un poco si tiene muchas páginas.</p></div>`;
@@ -285,10 +286,13 @@ async function leerPDF(file){
     const d = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), verbosity: 0 }).promise, pag = [];
     for (let n = 1; n <= d.numPages; n++) {
       const t = await (await d.getPage(n)).getTextContent(); if ($("#st")) $("#st").textContent = `Leyendo página ${n} de ${d.numPages}`;
-      pag.push({ items: t.items.filter(i => i.str?.trim() && i.transform[0] > 0 && Math.abs(i.transform[1]) < .01 * i.transform[0] + .01).map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width, h: Math.hypot(i.transform[2], i.transform[3]), f: i.fontName })) });
+      const its = t.items.filter(i => i.str?.trim()), giro = i => (Math.round(Math.atan2(i.transform[1], i.transform[0]) / Math.PI * 180) + 360) % 360, v = {};
+      for (const i of its) v[giro(i)] = (v[giro(i)] || 0) + i.str.length;
+      const g = +(Object.entries(v).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0), c = Math.cos(g * Math.PI / 180), z = Math.sin(g * Math.PI / 180); // hay PDF con las páginas acostadas: se enderezan
+      pag.push({ items: its.filter(i => giro(i) === g).map(i => { const [, , p, q, x, y] = i.transform; return { s: i.str, x: x * c + y * z, y: y * c - x * z, w: i.width, h: Math.hypot(p, q), f: i.fontName, m: t.styles[i.fontName]?.fontFamily === "monospace" }; }) });
     }
     d.destroy();
-    const r = pdfACanciones(pag, t => !!chord(t));
+    const r = pdfMaquina(pag, t => !!chord(t)) ?? pdfACanciones(pag, t => !!chord(t));
     if (!r.length) { toast(pag.some(p => p.items.length) ? "No reconocí canciones con acordes en ese PDF. Copia el texto y usa «Agregar canción»." : "Ese PDF es una imagen escaneada y no tiene texto para leer."); return render(); }
     const n = file.name.replace(/\.pdf$/i, "").replace(/^[0-9a-f]{8}-/, "").replace(/[-_]+/g, " ").trim();
     found = { n: n.charAt(0).toUpperCase() + n.slice(1), songs: r }; view = "imp"; render();
@@ -443,8 +447,8 @@ find(site){ const t = $("#t").value.trim(), a = $("#a").value.trim(); if (!t) re
     if (!t.trim()) return toast("No hay nada copiado."); if ($("#x").value.trim() && !confirm("¿Reemplazar la letra que ya está escrita?")) return;
     $("#x").value = limpia(t); preview(); toast(parse($("#x").value).some(l => l.s?.some(p => p.c)) ? "Canción pegada. Revisa cómo se verá abajo." : "Pegado, pero no encontré acordes. Copia también la línea de los acordes."); },
   pdf(){ $("#pdf").click(); },
-  saveImp(){ const n = $("#ln").value.trim(), ids = []; let c = 0;
-    for (const s of found.songs) { let o = dup(s); if (!o) { songs.push(o = { id: uid(), t: s.t, a: s.a, x: s.x, tr: 0, capo: s.capo, sec: 5, d: null }); c++; } ids.push(o.id); }
+  saveImp(){ const n = $("#ln").value.trim(), ids = [], ya = fichas(); let c = 0;
+    for (const s of found.songs) { let o = ya.get(ficha(s)); if (!o) { songs.push(o = { id: uid(), t: s.t, a: s.a, x: s.x, tr: 0, capo: s.capo, sec: 5, d: null }); ya.set(ficha(s), o); c++; } ids.push(o.id); }
     if (!save("songs", songs)) return; if (n) { const l = { id: uid(), n, ids: [...new Set(ids)] }; lists.push(l); keepL(); L = l.id; } found = null; view = "lib"; q = ""; render(); toast(c + (c === 1 ? " canción guardada." : " canciones guardadas.")); },
   list(id){ L = id; q = ""; render(); },
   newList(){ const n = prompt("Nombre de la lista"); if (!n?.trim()) return; const l = { id: uid(), n: n.trim().slice(0, 40), ids: [] }; lists.push(l); keepL(); L = l.id; pick = true; q = ""; render(); },

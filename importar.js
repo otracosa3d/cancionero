@@ -143,4 +143,54 @@ function pdfACanciones(paginas, esAcorde){
   salida.sueltos = armadas.reduce((n, p) => n + (p.sueltos || 0), 0); salida.total = armadas.reduce((n, p) => n + p.ac.reduce((m, a) => m + a.a.length, 0), 0); salida.abajo = abajo;
   return salida;
 }
-if (typeof module !== "undefined") module.exports = pdfACanciones;
+/* Cancioneros escritos con letra de máquina (todas las letras del mismo ancho), en una o más columnas:
+   títulos en negrita, artista en grande al empezar su sección y acordes sobre la letra.
+   Devuelve null si el PDF no es de este tipo. Cada texto trae m = true si su letra es de ancho fijo. */
+function pdfMaquina(paginas, esAcorde){
+  const cuenta = (o, k, n) => o[k] = (o[k] || 0) + n, orden = o => Object.entries(o).sort((a, b) => b[1] - a[1]);
+  const fm = {}; let mono = 0, tot = 0;
+  for (const p of paginas) for (const i of p.items) { tot += i.s.length; if (i.m) { mono += i.s.length; cuenta(fm, i.f + "|" + i.h.toFixed(0), i.s.length); } }
+  if (!tot || mono / tot < .7) return null;
+  const [fb, hb] = orden(fm)[0][0].split("|"), H = +hb, neg = orden(fm).map(([k]) => k.split("|")).find(([f, h]) => f !== fb && +h > H)?.[0]; if (!neg) return null;
+  const cwB = (() => { const o = {}; for (const p of paginas) for (const i of p.items) if (i.f === fb && Math.abs(i.h - H) < .4 && i.s.length > 2) cuenta(o, (i.w / i.s.length).toFixed(1), 1); return +orden(o)[0][0]; })();
+  /* columnas: los márgenes donde empiezan muchas más líneas que en el resto */
+  const mx = {}; for (const p of paginas) for (const i of p.items) if (i.m) cuenta(mx, Math.round(i.x / 3), 1);
+  const top = orden(mx), cols = []; for (const [k, n] of top) if (n > top[0][1] * .3 && !cols.some(c => Math.abs(c - k * 3) < H * 12)) cols.push(k * 3); cols.sort((a, b) => a - b);
+  const linea = (its, x0, cw) => { let t = ""; for (const i of its) { let n = Math.max(0, Math.round((i.x - x0) / cw)); if (n < t.length) n = t.length && i.x - i.ant > cw * .4 ? t.length + 1 : t.length; t = t.padEnd(n) + i.s; } return t.replace(/\s+$/, ""); };
+  /* si la línea tiene solo acordes la devuelve escrita como la entiende el cancionero, sin mover nada de lugar; si no, null */
+  const ACO = "(?:[A-G]|DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si)";
+  const arregla = w => { let v = w.replace(/\*+$/, "").replace(/maj/i, "maj").replace(/sus/i, "sus").replace(/^(do|re|mi|fa|sol|la|si)(?=$|[#bm\d/])/i, m => m[0].toUpperCase() + m.slice(1).toLowerCase()).replace(/\\/g, "/").replace(/\/([#b]?\d+)[+*]?$/, "($1)"); return esAcorde(v) ? v : null; };
+  const soloAc = t => {
+    let l = t.replace(/[\[\](),|]/g, " ").replace(/\s[-–—]+(?=\s|$)/g, m => " ".repeat(m.length)).replace(new RegExp("(" + ACO + "[\\w#+°º]*)[-–—](?=" + ACO + ")", "g"), "$1 ").replace(/\S+(?:\/[^\s/]+){2,}/g, m => m.replace(/\//g, " "));
+    let r = "", n = 0, claro = /\S\s{2,}\S/.test(l) || /^\s{2,}/.test(l);
+    for (const m of l.matchAll(/\S+/g)) { const rep = /^x\d+$/i.test(m[0]), v = rep ? m[0] : arregla(m[0]); if (v === null) return null;
+      if (!rep) { n++; if (esAcorde(m[0]) || /[#\d]|m$/.test(m[0])) claro = true; } r = r.length < m.index ? r.padEnd(m.index) + v : r + (r ? " " : "") + v; }
+    return n && claro ? r : null; };
+  const canc = []; let act = null, art = "";
+  for (const p of paginas) {
+    const grande = p.items.filter(i => !i.m && i.h > H * 2), its = p.items.filter(i => i.m || (i.h > H * .8 && i.h < H * 1.2 && !/^(índice|indice)$/i.test(i.s.trim())));
+    if (its.length < 5) continue;
+    if (grande.length) { // nombre del artista; suele venir dibujado dos veces para hacer sombra
+      const v = []; for (const i of [...grande].sort((a, b) => a.x - b.x)) if (!v.some(o => o.s === i.s && Math.abs(o.x - i.x) < i.h * .08 && Math.abs(o.y - i.y) < i.h * .08)) v.push(i);
+      const y = Math.max(...v.map(i => i.y)); let t = "", fin = null; for (const i of v.filter(i => y - i.y < i.h * .5)) { if (fin !== null && i.x - fin > i.h * .12) t += " "; t += i.s; fin = i.x + i.w; }
+      if (/[a-z]{2}/i.test(t)) art = t.replace(/\s+/g, " ").trim(); }
+    for (let c = 0; c < cols.length; c++) {
+      const mias = its.filter(i => i.x >= cols[c] - H && i.x < (cols[c + 1] ?? 1e9) - H).sort((a, b) => b.y - a.y || a.x - b.x), fil = [];
+      for (const i of mias) { const f = fil.at(-1); if (f && f.y - i.y < H * .45) f.its.push(i); else fil.push({ y: i.y, its: [i] }); }
+      for (const f of fil) { f.its.sort((a, b) => a.x - b.x); f.its.forEach((i, n) => i.ant = n ? f.its[n - 1].x + f.its[n - 1].w : -1e9); f.cw = f.its[0].m ? f.its[0].w / f.its[0].s.length : cwB; f.t = linea(f.its, cols[c], f.cw); f.tit = f.its.every(i => i.f === neg) && /[\p{L}\d]/u.test(f.t); }
+      let ant = null;
+      fil.forEach((f, n) => {
+        const sep = ant ? ant.y - f.y : 0;
+        if (f.tit) { const t = f.t.replace(/\s+/g, " ").trim(); if (ant?.tit && sep < H * 2 && !act.l.length) act.t += " " + t; else canc.push(act = { t, a: art, l: [] }); ant = f; return; }
+        if (!act) return; if (sep > H * 1.75 && act.l.length) act.l.push("");
+        const ac = soloAc(f.t), sig = fil[n + 1];
+        if (ac !== null && sig && !sig.tit && Math.abs(sig.cw - f.cw) > .1 && soloAc(sig.t) === null) act.l.push(soloAc(linea(f.its, cols[c], sig.cw)) ?? ac); // acordes y letra de distinto tamaño
+        else { const m = /^(\s*(?:intro\w*|final|puente|coro|estribillo|solo|interludio|outro|verso|estrofa|riff|bajada|base)\s*\d?\s*:)(.+)$/i.exec(f.t), x = m && soloAc(m[2]); act.l.push(ac ?? (x ? m[1] + " " + x.trim() : f.t)); }
+        ant = f; });
+    }
+  }
+  const bonito = (t, todas) => t === t.toUpperCase() ? t.toLowerCase().replace(todas ? /(^|[\s.\-])(\p{L})/gu : /(^[¿¡("'\s]*|\(|\. )(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : t;
+  return canc.map(s => { const n = s.l.reduce((n, t) => n + (soloAc(t) ? t.trim().split(/\s+/).length : 0), 0);
+    const it = /^(.{2,}?)\s*\(?intro\b.*$/i.exec(s.t); if (it) s.t = it[1]; return { t: bonito(s.t), a: s.a, capo: 0, x: s.l.join("\n").replace(/\n{3,}/g, "\n\n").replace(/^\n+|\s+$/g, ""), n, l: s.l.filter(Boolean).length }; }).filter(s => s.l >= 4);
+}
+if (typeof module !== "undefined") module.exports = Object.assign(pdfACanciones, { pdfMaquina });
