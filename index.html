@@ -40,6 +40,15 @@ input[type=range]{width:100%;accent-color:var(--ac);height:32px;margin:0}
 ul.songs{list-style:none;margin:0;padding:0}
 ul.songs button{width:100%;background:none;border-radius:0;border-bottom:1px solid var(--line);justify-content:space-between;text-align:left;padding:15px 2px;font-weight:400}
 ul.songs b{display:block;font-size:20px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{border-radius:99px;font-weight:400;padding:10px 15px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+ul.songs li{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+ul.songs li button{border-bottom:0}
+ul.songs li .up{width:52px;flex:none;justify-content:center;color:var(--dim)}
+.ck{width:26px;height:26px;border:2px solid var(--dim);border-radius:7px;display:grid;place-items:center;flex:none;font-weight:700}
+.ck.on{background:var(--ac);border-color:var(--ac);color:var(--on)}
+ul.songs button.pick{justify-content:flex-start;gap:14px}
 .tone{color:var(--ac);font-weight:700;white-space:nowrap}
 /* canción */
 #song{padding-bottom:62vh}
@@ -49,6 +58,7 @@ ul.songs b{display:block;font-size:20px}
 .w{display:inline-flex;white-space:pre;vertical-align:bottom}
 .w>span{display:inline-flex;flex-direction:column;justify-content:flex-end}
 .w i{font-style:normal;font-weight:700;color:var(--ac);font-size:.82em;line-height:1.3;padding-right:.4em;min-height:1.3em}
+.w>span>span{min-height:1.25em}
 .ln.nc .w i{display:none}
 .sec{font-weight:700;color:var(--dim);margin:26px 0 4px;font-size:16px}
 .tab{font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;margin:0}
@@ -73,6 +83,7 @@ ul.songs b{display:block;font-size:20px}
 <main id="app"></main>
 <div id="dock" hidden></div>
 <div id="toast" role="status" hidden></div>
+<script src="importar.js"></script>
 <script>
 "use strict";
 /* ================= utilidades ================= */
@@ -86,13 +97,13 @@ const save = (k, v) => { try { localStorage.setItem("canc-" + k, JSON.stringify(
 /* ================= acordes ================= */
 const EN = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, LA = { DO: 0, RE: 2, MI: 4, FA: 5, SOL: 7, LA: 9, SI: 11 };
 const NOM = { en: ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"], la: ["Do", "Do#", "Re", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"] };
-const SUF = "((?:maj|min|dim|aug|sus|add|mM|M|m|[#b+\\-°º]|[0-9]|\\((?:[#b]?[0-9]+|maj7|sus[24])\\))*)";
-const R_EN = new RegExp("^([A-G])([#b]?)" + SUF + "(?:/([A-G])([#b]?))?\\*?$");
-const R_LA = new RegExp("^(DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si)([#b]?)" + SUF + "(?:/(DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si)([#b]?))?\\*?$");
+const SUF = "((?:maj|min|ad|dim|aug|sus|add|mM|M|m|[#b+\\-°º]|[0-9]|\\((?:[#b]?[0-9]+|maj7|sus[24])\\))*)";
+const R_EN = new RegExp("^([A-G])([#b]?)" + SUF + "(?:/([A-Ga-g])([#b]?))?\\*{0,2}$");
+const R_LA = new RegExp("^(DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si)([#b]?)" + SUF + "(?:/(DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si|[A-Ga-g])([#b]?))?\\*{0,2}$");
 const alt = a => a === "#" ? 1 : a === "b" ? -1 : 0, m12 = n => ((n % 12) + 12) % 12;
 function chord(t){
   let m = R_LA.exec(t), M = LA; if (!m) { m = R_EN.exec(t); M = EN; } if (!m) return null;
-  return { r: m12(M[m[1].toUpperCase()] + alt(m[2])), s: m[3].replace(/^-/, "m").replace(/^min/, "m"), b: m[4] ? m12(M[m[4].toUpperCase()] + alt(m[5])) : null };
+  return { r: m12(M[m[1].toUpperCase()] + alt(m[2])), s: m[3].replace(/^-/, "m").replace(/^min/, "m"), b: m[4] ? m12((M[m[4].toUpperCase()] ?? EN[m[4].toUpperCase()]) + alt(m[5])) : null };
 }
 const name = (c, tr = 0) => { const N = NOM[cfg.not]; return N[m12(c.r + tr)] + c.s + (c.b === null ? "" : "/" + N[m12(c.b + tr)]); };
 
@@ -102,12 +113,12 @@ const SH_E = { "": "022100", m: "022000", 7: "020100", m7: "020000", maj7: "0211
 const SH_A = { "": "x02220", m: "x02210", 7: "x02020", m7: "x02010", maj7: "x02120", sus4: "x02230", sus2: "x02200", 6: "x02222", dim: "x0121x", m6: "x02212", aug: "x03221" };
 function simple(s){ // lleva sufijos raros al más cercano que tiene dibujo
   s = s.replace(/[()]/g, "");
-  if (/^(dim|°|º)/.test(s) || /^m7b5/.test(s)) return "dim";
+  if (/^(dim|°|º)/.test(s) || /^m7[b-]5/.test(s)) return "dim";
   if (/^(aug|\+)/.test(s)) return "aug";
-  if (/^(maj|M|7\+|7M)/.test(s)) return "maj7";
-  if (/^sus2/.test(s)) return "sus2"; if (/sus/.test(s)) return "sus4";
+  if (/^(maj|M|7\+(?!5)|7M)/.test(s)) return "maj7";
+  if (/^sus2/.test(s)) return "sus2"; if (/sus|^7?4/.test(s)) return "sus4"; if (/^7[+#]5/.test(s)) return "7";
   if (/^m(6)/.test(s)) return "m6"; if (/^m.*(7|9|11)/.test(s)) return "m7"; if (/^m/.test(s)) return "m";
-  if (/^add9|^2$/.test(s)) return "add9"; if (/^6/.test(s)) return "6"; if (/^(7|9|11|13)/.test(s)) return "7";
+  if (/^add9|^9ad|^2$/.test(s)) return "add9"; if (/^6/.test(s)) return "6"; if (/^(7|9|11|13)/.test(s)) return "7";
   return "";
 }
 function shape(c, tr){
@@ -209,6 +220,8 @@ brilla la estrella de paz,
 C            G7      C
 brilla la estrella de paz.` }];
 let songs = load("songs", null); if (!songs) { songs = DEMO.map(s => ({ ...s, tr: 0, capo: 0, sec: 5, d: null })); save("songs", songs); }
+let lists = load("lists", []), L = "", pick = false, found = null;
+const keepL = () => save("lists", lists), curL = () => lists.find(l => l.id === L);
 let cfg = { not: "la", fs: 22, tema: "oscuro", ...load("cfg", {}) };
 const setCfg = (k, v) => { cfg[k] = v; save("cfg", cfg); look(); };
 const look = () => { document.documentElement.dataset.t = cfg.tema; document.documentElement.style.setProperty("--fs", cfg.fs + "px"); };
@@ -218,26 +231,69 @@ const key = s => { const l = parse(s.x).find(l => l.s?.some(p => p.c)); return l
 
 /* ================= pantallas ================= */
 const b = (a, t, c = "", v = "", x = "") => `<button type="button" class="${c}" data-a="${a}" data-v="${v}" ${x}>${t}</button>`;
-function render(){ stop(); dock.hidden = view !== "song"; ({ lib, edit, song })[view](); scrollTo(0, 0); }
+function render(){ stop(); dock.hidden = view !== "song"; ({ lib, edit, song, imp })[view](); scrollTo(0, 0); }
 const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function listHTML(){
-  const r = songs.filter(s => norm(s.t + " " + s.a).includes(norm(q))).sort((a, c) => a.t.localeCompare(c.t, "es"));
-  return r.length ? `<ul class="songs">${r.map(s => `<li>${b("open", `<span><b>${esc(s.t)}</b><span class="dim">${esc(s.a)}</span></span><span class="tone">${esc(key(s))}</span>`, "", s.id)}</li>`).join("")}</ul>` : `<p class="dim">${songs.length ? "Ninguna canción coincide con la búsqueda." : "Todavía no hay canciones. Agrega la primera."}</p>`;
+  const l = curL(), az = (a, c) => a.t.localeCompare(c.t, "es") || a.a.localeCompare(c.a, "es");
+  const base = l && !pick ? l.ids.map(id => songs.find(s => s.id === id)).filter(Boolean) : [...songs].sort(az);
+  const r = base.filter(s => norm(s.t + " " + s.a).includes(norm(q)));
+  if (!r.length) return `<p class="dim">${q ? "Ninguna canción coincide con la búsqueda." : l ? "Esta lista está vacía. Toca «Elegir canciones»." : "Todavía no hay canciones. Agrega la primera o carga un PDF."}</p>`;
+  const info = s => `<span><b>${esc(s.t)}</b><span class="dim">${esc(s.a)}</span></span>`;
+  return `<ul class="songs">${r.map(s => { if (pick) { const n = l.ids.indexOf(s.id); return `<li>${b("pick", `<span class="ck ${n >= 0 ? "on" : ""}">${n >= 0 ? n + 1 : ""}</span>${info(s)}`, "pick", s.id, `aria-pressed="${n >= 0}"`)}</li>`; }
+    return `<li>${b("open", `${info(s)}<span class="tone">${esc(key(s))}</span>`, "", s.id)}${l && !q && l.ids[0] !== s.id ? b("up", "↑", "up", s.id, `aria-label="Subir ${esc(s.t)}"`) : ""}</li>`; }).join("")}</ul>`;
 }
 function lib(){
+  const l = curL();
+  if (pick) { app.innerHTML = `<div class="st"><h2>Elige canciones para «${esc(l.n)}»</h2><p class="dim">Tócalas en el orden en que las vas a cantar.</p>
+    <label>Buscar<input id="q" type="search" value="${esc(q)}" placeholder="Título o artista" autocomplete="off"></label><div id="list">${listHTML()}</div>
+    <div style="position:sticky;bottom:12px">${b("picked", "Listo", "pri", "", 'style="width:100%"')}</div></div>`; return; }
   app.innerHTML = `<div class="st"><div class="row sp"><h1>Cancionero</h1>${b("tema", cfg.tema === "claro" ? "Modo oscuro" : "Modo claro", "lnk")}</div>
-    ${b("new", "Agregar canción", "pri")}
+    <div class="g2">${b("new", "Agregar canción", "pri")}${b("pdf", "Cargar un PDF")}</div><input type="file" id="pdf" accept=".pdf,application/pdf" hidden>
+    <div class="chips">${b("list", `Todas (${songs.length})`, "", "", `aria-pressed="${!L}"`)}${lists.map(x => b("list", `${esc(x.n)} (${x.ids.length})`, "", x.id, `aria-pressed="${L === x.id}"`)).join("")}${b("newList", "+ Nueva lista")}</div>
+    ${l ? `<div class="row">${b("choose", "Elegir canciones")}${b("rename", "Cambiar nombre", "lnk")}${b("delList", "Eliminar lista", "lnk del")}</div>` : ""}
     <label>Buscar<input id="q" type="search" value="${esc(q)}" placeholder="Título o artista" autocomplete="off"></label>
     <div id="list">${listHTML()}</div>
     <div class="row">${b("exp", "Guardar respaldo", "lnk")}<button type="button" class="lnk" data-a="imp">Cargar respaldo</button><input type="file" id="file" accept=".json,application/json" hidden></div>
     <p class="dim sm">Las canciones quedan solo en este navegador. Guarda un respaldo para pasarlas a otro celular o por si borras los datos.</p></div>`;
 }
+function imp(){
+  const nue = found.songs.filter(s => !dup(s)).length, rep = found.songs.length - nue;
+  app.innerHTML = `<div class="st"><h2>Encontré ${found.songs.length} canciones</h2>
+    <p class="dim">${rep ? `${rep} ya ${rep === 1 ? "está" : "están"} en tu cancionero y no se ${rep === 1 ? "repetirá" : "repetirán"}. ` : ""}Revisa los títulos antes de guardar. Después puedes corregir cualquiera con «Editar».</p>
+    <label>Guardarlas también en una lista llamada<input id="ln" value="${esc(found.n)}" autocomplete="off"></label>
+    <div class="row">${b("saveImp", nue ? `Guardar ${nue} ${nue === 1 ? "canción" : "canciones"}` : "Guardar la lista", "pri")}${b("back", "Cancelar")}</div>
+    <ul class="songs">${found.songs.map(s => `<li style="padding:12px 2px"><span><b>${esc(s.t)}</b><span class="dim">${esc(s.a)}</span></span></li>`).join("")}</ul></div>`;
+}
+const dup = s => songs.find(o => norm(o.t) === norm(s.t) && norm(o.a) === norm(s.a));
+/* lee el PDF aquí mismo: el archivo no sale del celular */
+async function leerPDF(file){
+  view = "lib"; app.innerHTML = `<div class="st" style="padding-top:30vh"><h2 id="st">Leyendo el PDF…</h2><p class="dim">Puede tardar un poco si tiene muchas páginas.</p></div>`;
+  try {
+    const V = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/";
+    let lib; try { lib = await import(V + "pdf.min.mjs"); } catch { toast("La primera vez necesitas internet para leer un PDF."); return render(); }
+    lib.GlobalWorkerOptions.workerSrc = V + "pdf.worker.min.mjs";
+    const d = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), verbosity: 0 }).promise, pag = [];
+    for (let n = 1; n <= d.numPages; n++) {
+      const t = await (await d.getPage(n)).getTextContent(); if ($("#st")) $("#st").textContent = `Leyendo página ${n} de ${d.numPages}`;
+      pag.push({ items: t.items.filter(i => i.str?.trim() && i.transform[0] > 0 && Math.abs(i.transform[1]) < .01 * i.transform[0] + .01).map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width, h: Math.hypot(i.transform[2], i.transform[3]), f: i.fontName })) });
+    }
+    d.destroy();
+    const r = pdfACanciones(pag, t => !!chord(t));
+    if (!r.length) { toast(pag.some(p => p.items.length) ? "No reconocí canciones con acordes en ese PDF. Copia el texto y usa «Agregar canción»." : "Ese PDF es una imagen escaneada y no tiene texto para leer."); return render(); }
+    const n = file.name.replace(/\.pdf$/i, "").replace(/^[0-9a-f]{8}-/, "").replace(/[-_]+/g, " ").trim();
+    found = { n: n.charAt(0).toUpperCase() + n.slice(1), songs: r }; view = "imp"; render();
+  } catch (e) { console.error(e); toast("No se pudo leer ese PDF."); render(); }
+}
+/* saca lo que suele colarse al copiar de una página */
+const BASURA = /^(publicidad|anuncios?|compartir|imprimir|favoritos?|reportar.*|corregir.*|comentarios?.*|inicio|men[uú]|videos?|afinador|metr[oó]nomo|auto.?(scroll|avance|rolagem).*|mostrar.*|ocultar.*|ver m[aá]s.*|descargar.*|transportar.*|tama[nñ]o.*|cifra club.*|la ?cuerda.*|facebook|twitter|whatsapp|\d+ (visitas|views|vistas).*|[+\-]|[+\-]?\d+)$/i;
+const limpia = t => t.replace(/\r/g, "").split("\n").filter(l => !BASURA.test(l.trim()) && !/(https?:\/\/|www\.)\S+/i.test(l)).join("\n").replace(/\n{3,}/g, "\n\n").replace(/^\n+|\s+$/g, "");
 function edit(){
   const s = draft;
   app.innerHTML = `<div class="st"><h2>${s.id ? "Editar canción" : "Agregar canción"}</h2>
     <label>Título<input id="t" value="${esc(s.t)}" autocomplete="off"></label>
     <label>Artista<input id="a" value="${esc(s.a)}" autocomplete="off"></label>
-    <div>${b("find", "Buscar los acordes en internet", "lnk")}</div>
+    <div class="row">${b("find", "Buscar en LaCuerda", "", "lacuerda.net")}${b("find", "Buscar en Cifra Club", "", "cifraclub.com")}</div>
+    <div>${b("paste", "Pegar canción copiada", "pri", "", 'style="width:100%"')}</div>
     <label>Letra y acordes<textarea id="x" spellcheck="false" autocapitalize="off" placeholder="DO           SOL&#10;Pega aquí la canción&#10;LAm          FA&#10;con los acordes arriba">${esc(s.x)}</textarea></label>
     <p class="dim sm">Sirve con los acordes sobre la letra o entre corchetes, como [Am]. Acepta DO RE MI y C D E.</p>
     <div class="row">${b("saveSong", "Guardar canción", "pri")}${b("cancel", "Cancelar")}${s.id ? b("del", "Eliminar", "lnk del") : ""}</div>
@@ -245,10 +301,11 @@ function edit(){
   preview();
 }
 function preview(){ const x = $("#x").value; $("#prev").innerHTML = x.trim() ? songHTML(parse(x), 0) : `<p class="dim">Pega una canción para verla aquí.</p>`; }
+const nextS = () => { const a = curL()?.ids, i = a ? a.indexOf(S.id) : -1; return i >= 0 ? songs.find(s => s.id === a[i + 1]) : null; };
 function song(){
   P = parse(S.x); N = P.filter(l => l.k === "ln").length; cur = Math.min(cur, Math.max(0, N - 1));
-  app.innerHTML = `<div id="song"><div class="row sp">${b("back", "← Canciones", "lnk")}${b("edit", "Editar", "lnk")}</div>
-    <h2>${esc(S.t)}</h2><p class="dim">${esc(S.a)}${S.capo ? ` · Capo en traste ${S.capo}` : ""}</p><div id="body" style="margin-top:18px">${songHTML(P, S.tr)}</div></div>`;
+  app.innerHTML = `<div id="song"><div class="row sp">${b("back", "← " + esc(curL()?.n || "Canciones"), "lnk")}${b("edit", "Editar", "lnk")}</div>
+    <h2>${esc(S.t)}</h2><p class="dim">${esc(S.a)}${S.capo ? ` · Capo en traste ${S.capo}` : ""}</p><div id="body" style="margin-top:18px">${songHTML(P, S.tr)}</div>${nextS() ? `<div style="margin-top:36px">${b("open", `Siguiente: ${esc(nextS().t)} →`, "", nextS().id)}</div>` : ""}</div>`;
   drawDock(); mark(false);
 }
 const step = (label, a, val) => `<div class="row sp"><span>${label}</span><span class="step">${b(a, "−", "", -1, `aria-label="Bajar ${label}"`)}<output>${val}</output>${b(a, "+", "", 1, `aria-label="Subir ${label}"`)}</span></div>`;
@@ -296,7 +353,21 @@ const act = {
   back(){ view = "lib"; render(); },
   edit(){ draft = S; view = "edit"; render(); },
   cancel(){ view = draft.id ? "song" : "lib"; render(); },
-  find(){ const t = $("#t").value.trim(), a = $("#a").value.trim(); if (!t) return toast("Escribe primero el título."); window.open("https://www.google.com/search?q=" + encodeURIComponent(`${t} ${a} acordes guitarra lacuerda`), "_blank", "noopener"); },
+find(site){ const t = $("#t").value.trim(), a = $("#a").value.trim(); if (!t) return toast("Escribe primero el título."); window.open("https://www.google.com/search?q=" + encodeURIComponent(`${t} ${a} acordes site:${site}`), "_blank", "noopener"); },
+  async paste(){ let t; try { t = await navigator.clipboard.readText(); } catch { $("#x").focus(); return toast("Mantén presionado el cuadro de la letra y elige Pegar."); }
+    if (!t.trim()) return toast("No hay nada copiado."); if ($("#x").value.trim() && !confirm("¿Reemplazar la letra que ya está escrita?")) return;
+    $("#x").value = limpia(t); preview(); toast(parse($("#x").value).some(l => l.s?.some(p => p.c)) ? "Canción pegada. Revisa cómo se verá abajo." : "Pegado, pero no encontré acordes. Copia también la línea de los acordes."); },
+  pdf(){ $("#pdf").click(); },
+  saveImp(){ const n = $("#ln").value.trim(), ids = []; let c = 0;
+    for (const s of found.songs) { let o = dup(s); if (!o) { songs.push(o = { id: uid(), t: s.t, a: s.a, x: s.x, tr: 0, capo: s.capo, sec: 5, d: null }); c++; } ids.push(o.id); }
+    if (!save("songs", songs)) return; if (n) { const l = { id: uid(), n, ids: [...new Set(ids)] }; lists.push(l); keepL(); L = l.id; } found = null; view = "lib"; q = ""; render(); toast(c + (c === 1 ? " canción guardada." : " canciones guardadas.")); },
+  list(id){ L = id; q = ""; render(); },
+  newList(){ const n = prompt("Nombre de la lista"); if (!n?.trim()) return; const l = { id: uid(), n: n.trim().slice(0, 40), ids: [] }; lists.push(l); keepL(); L = l.id; pick = true; q = ""; render(); },
+  rename(){ const n = prompt("Nombre de la lista", curL().n); if (n?.trim()) { curL().n = n.trim().slice(0, 40); keepL(); render(); } },
+  delList(){ if (!confirm(`¿Eliminar la lista «${curL().n}»? Las canciones se mantienen.`)) return; lists = lists.filter(l => l.id !== L); L = ""; keepL(); render(); },
+  choose(){ pick = true; q = ""; render(); }, picked(){ pick = false; q = ""; render(); },
+  pick(id){ const l = curL(), i = l.ids.indexOf(id); i < 0 ? l.ids.push(id) : l.ids.splice(i, 1); keepL(); $("#list").innerHTML = listHTML(); },
+  up(id){ const a = curL().ids, i = a.indexOf(id); if (i > 0) { [a[i - 1], a[i]] = [a[i], a[i - 1]]; keepL(); $("#list").innerHTML = listHTML(); } },
   saveSong(){
     const t = $("#t").value.trim(), a = $("#a").value.trim(), x = $("#x").value.replace(/\s+$/, "");
     if (!t) return toast("Falta el título."); if (!x.trim()) return toast("Falta la letra.");
@@ -304,7 +375,7 @@ const act = {
     else songs.push(S = { id: uid(), t, a, x, tr: 0, capo: 0, sec: 5, d: null });
     keep(); cur = 0; view = "song"; render();
   },
-  del(){ if (!confirm(`¿Eliminar «${draft.t}»? No se puede deshacer.`)) return; songs = songs.filter(s => s !== draft); keep(); view = "lib"; render(); },
+  del(){ if (!confirm(`¿Eliminar «${draft.t}»? No se puede deshacer.`)) return; songs = songs.filter(s => s !== draft); keep(); lists.forEach(l => l.ids = l.ids.filter(i => i !== draft.id)); keepL(); view = "lib"; render(); },
   play(){ play ? pause() : start(); }, prev(){ go(-1); }, next(){ go(1); },
   opts(){ optsOpen = !optsOpen; drawDock(); },
   tr(v){ step1("tr", v, -11, 11); }, capo(v){ step1("capo", v, 0, 9); },
@@ -317,19 +388,20 @@ const act = {
     if (cur >= N - 1) { S.d = recD; keep(); rec = false; cur = 0; setRun(false); awake(false); drawDock(); mark(); toast("Ritmo guardado. La letra avanzará como la cantaste."); } else { cur++; drawDock(); mark(); } },
   norec(){ rec = false; cur = 0; setRun(false); awake(false); drawDock(); mark(false); },
   unrec(){ S.d = null; keep(); drawDock(); },
-  exp(){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ cancionero: 1, songs })], { type: "application/json" })); a.download = "cancionero-respaldo.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
+  exp(){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ cancionero: 1, songs, lists })], { type: "application/json" })); a.download = "cancionero-respaldo.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   imp(){ $("#file").click(); }
 };
 document.addEventListener("click", e => { const x = e.target.closest("[data-a]"); if (x) return act[x.dataset.a](x.dataset.v);
   const l = e.target.closest("#body .ln"); if (l && !rec) { cur = +l.dataset.i; go(0); } });
 app.addEventListener("input", e => { if (e.target.id === "q") { q = e.target.value; $("#list").innerHTML = listHTML(); } if (e.target.id === "x") preview(); });
 dock.addEventListener("input", e => { if (e.target.id === "spd") { S.sec = +e.target.value; $("#spv").textContent = S.sec; keep(); } });
-app.addEventListener("change", async e => { if (e.target.id !== "file" || !e.target.files[0]) return;
+app.addEventListener("change", async e => { if (e.target.id === "pdf" && e.target.files[0]) return leerPDF(e.target.files[0]); if (e.target.id !== "file" || !e.target.files[0]) return;
   try { const j = JSON.parse(await e.target.files[0].text()); let n = 0;
     for (const r of j.songs) { if (typeof r.t !== "string" || typeof r.x !== "string") continue;
-      const s = { id: String(r.id || uid()), t: r.t, a: String(r.a || ""), x: r.x, tr: Number(r.tr) || 0, capo: Number(r.capo) || 0, sec: Number(r.sec) || 5, d: Array.isArray(r.d) ? r.d.map(v => Number(v) || 5) : null };
+      const s = { id: String(r.id || uid()).replace(/[^\w-]/g, ""), t: r.t, a: String(r.a || ""), x: r.x, tr: Number(r.tr) || 0, capo: Number(r.capo) || 0, sec: Number(r.sec) || 5, d: Array.isArray(r.d) ? r.d.map(v => Number(v) || 5) : null };
       const i = songs.findIndex(o => o.id === s.id); if (i < 0) songs.push(s); else songs[i] = s; n++; }
-    keep(); render(); toast(n + (n === 1 ? " canción cargada." : " canciones cargadas."));
+    for (const l of Array.isArray(j.lists) ? j.lists : []) if (typeof l.n === "string" && Array.isArray(l.ids)) { const o = { id: String(l.id || uid()).replace(/[^\w-]/g, ""), n: l.n, ids: l.ids.map(String).filter(i => songs.some(s => s.id === i)) }, i = lists.findIndex(x => x.id === o.id); if (i < 0) lists.push(o); else lists[i] = o; }
+    keepL(); keep(); render(); toast(n + (n === 1 ? " canción cargada." : " canciones cargadas."));
   } catch { toast("Ese archivo no es un respaldo del cancionero."); } });
 document.addEventListener("keydown", e => { if (view !== "song" || e.target.closest("input,textarea")) return; // sirve con pedales Bluetooth
   const k = e.key; if (k === " ") { e.preventDefault(); if (!e.repeat) rec ? act.tap() : act.play(); } else if (!rec && ["ArrowDown", "PageDown", "ArrowRight"].includes(k)) { e.preventDefault(); go(1); } else if (!rec && ["ArrowUp", "PageUp", "ArrowLeft"].includes(k)) { e.preventDefault(); go(-1); } });

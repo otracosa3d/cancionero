@@ -10,6 +10,13 @@ En el repositorio: **Settings → Pages → Deploy from a branch → `main` / `(
 
 **Agregar canción**, pega la letra con los acordes y guarda. Acepta acordes sobre la letra o entre corchetes (`[Am]`), en `DO RE MI` o `C D E`.
 
+- **Buscar en LaCuerda / Cifra Club** abre la búsqueda en otra pestaña. Copia la canción, vuelve y toca **Pegar canción copiada**.
+- **Cargar un PDF** lee un cancionero en PDF y separa sus canciones. Se procesa en tu celular: el archivo no se sube a ninguna parte. No sirve con PDF escaneados.
+
+## Listas
+
+**+ Nueva lista** arma un repertorio en el orden que elijas. Al final de cada canción aparece un botón para pasar a la siguiente.
+
 ## Tocar
 
 - **Empezar** hace avanzar la letra. Toca cualquier línea para saltar a ella.
