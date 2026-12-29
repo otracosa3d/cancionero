@@ -20,6 +20,8 @@ En el repositorio: **Settings → Pages → Deploy from a branch → `main` / `(
 ## Tocar
 
 - **Empezar** hace avanzar la letra. Toca cualquier línea para saltar a ella.
+- Las palabras se van poniendo en **negrita** a medida que avanzan, y la que toca cantar queda en color. El tiempo de cada línea se reparte según las sílabas, así que es aproximado; mejora si marcas el ritmo cantando.
+- **Ajustes → Seguir mi voz** hace que la letra avance con lo que cantas. Necesita micrófono, internet y Chrome o Safari. El navegador puede enviar el audio a Google o Apple para reconocerlo; la página no lo guarda. Las líneas sin letra pasan por tiempo.
 - **Ajustes** cambia tono, capo, tamaño de letra, tipo de acordes y velocidad.
 - **Marcar el ritmo cantando** guarda cuánto dura cada línea, para que avance como tú la cantas.
 - Toca un acorde para escucharlo.

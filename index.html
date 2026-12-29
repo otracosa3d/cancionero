@@ -60,6 +60,9 @@ ul.songs button.pick{justify-content:flex-start;gap:14px}
 .w i{font-style:normal;font-weight:700;color:var(--ac);font-size:.82em;line-height:1.3;padding-right:.4em;min-height:1.3em}
 .w>span>span{min-height:1.25em}
 .ln.nc .w i{display:none}
+/* negrita con trazo: engrosa sin cambiar el ancho, así la línea no salta mientras cantas */
+.w.ya>span>span{-webkit-text-stroke:.045em currentColor}
+.w.hoy>span>span{color:var(--ac)}
 .sec{font-weight:700;color:var(--dim);margin:26px 0 4px;font-size:16px}
 .tab{font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;margin:0}
 .gap{height:18px}
@@ -222,7 +225,7 @@ brilla la estrella de paz.` }];
 let songs = load("songs", null); if (!songs) { songs = DEMO.map(s => ({ ...s, tr: 0, capo: 0, sec: 5, d: null })); save("songs", songs); }
 let lists = load("lists", []), L = "", pick = false, found = null;
 const keepL = () => save("lists", lists), curL = () => lists.find(l => l.id === L);
-let cfg = { not: "la", fs: 22, tema: "oscuro", ...load("cfg", {}) };
+let cfg = { not: "la", fs: 22, tema: "oscuro", voz: false, ...load("cfg", {}) };
 const setCfg = (k, v) => { cfg[k] = v; save("cfg", cfg); look(); };
 const look = () => { document.documentElement.dataset.t = cfg.tema; document.documentElement.style.setProperty("--fs", cfg.fs + "px"); };
 let view = "lib", S = null, P = [], N = 0, q = "", cur = 0, play = false, rec = false, t0 = 0, acc = 0, recD = [], optsOpen = false, draft = null;
@@ -306,17 +309,19 @@ function song(){
   P = parse(S.x); N = P.filter(l => l.k === "ln").length; cur = Math.min(cur, Math.max(0, N - 1));
   app.innerHTML = `<div id="song"><div class="row sp">${b("back", "← " + esc(curL()?.n || "Canciones"), "lnk")}${b("edit", "Editar", "lnk")}</div>
     <h2>${esc(S.t)}</h2><p class="dim">${esc(S.a)}${S.capo ? ` · Capo en traste ${S.capo}` : ""}</p><div id="body" style="margin-top:18px">${songHTML(P, S.tr)}</div>${nextS() ? `<div style="margin-top:36px">${b("open", `Siguiente: ${esc(nextS().t)} →`, "", nextS().id)}</div>` : ""}</div>`;
-  drawDock(); mark(false);
+  mapa(); drawDock(); mark(false);
 }
 const step = (label, a, val) => `<div class="row sp"><span>${label}</span><span class="step">${b(a, "−", "", -1, `aria-label="Bajar ${label}"`)}<output>${val}</output>${b(a, "+", "", 1, `aria-label="Subir ${label}"`)}</span></div>`;
 function drawDock(){
   dock.innerHTML = `<div>${optsOpen ? `<div id="opts" class="st">
       ${step("Tono", "tr", S.tr > 0 ? "+" + S.tr : S.tr)}${step("Capo", "capo", S.capo || "no")}${step("Tamaño de letra", "fs", cfg.fs)}
       <div class="row sp"><span>Acordes</span>${b("not", cfg.not === "la" ? "Do Re Mi" : "C D E")}</div>
+      <div class="row sp"><span>Seguir mi voz</span>${b("voz", cfg.voz ? "Sí" : "No", "", "", `aria-pressed="${cfg.voz}"`)}</div>
+      ${cfg.voz ? `<p class="dim sm">Al empezar, la letra avanza con lo que cantas. Para reconocer tu voz, el navegador puede enviar el audio a Google o Apple.</p>` : ""}
       ${S.d ? `<div class="row sp"><span>Sigue el ritmo que marcaste</span>${b("unrec", "Borrar ritmo", "lnk del")}</div>` : `<label for="spd">Segundos por línea: <span id="spv">${S.sec}</span></label><input type="range" id="spd" min="2" max="14" step="0.5" value="${S.sec}">`}
       ${b("rec", S.d ? "Marcar el ritmo de nuevo" : "Marcar el ritmo cantando")}</div>` : ""}
     ${rec ? `<p style="padding:4px 0 12px">Canta y toca el botón cada vez que <strong>empiece la línea siguiente</strong>.</p><div class="ctl">${b("tap", cur >= N - 1 ? "Terminar" : "Siguiente línea", "pri", "", `style="min-height:96px"`)}${b("norec", "Cancelar")}</div>`
-      : `<div id="dia"></div><div class="ctl">${b("prev", "↑", "", "", 'aria-label="Línea anterior"')}${b("play", play ? "Pausa" : cur ? "Seguir" : "Empezar", "pri")}${b("next", "↓", "", "", 'aria-label="Línea siguiente"')}${b("opts", "Ajustes", "", "", `aria-expanded="${optsOpen}"`)}</div>`}</div>`;
+      : `${play && cfg.voz ? `<p id="oye" class="dim sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:6px">Te escucho. Empieza a cantar.</p>` : ""}<div id="dia"></div><div class="ctl">${b("prev", "↑", "", "", 'aria-label="Línea anterior"')}${b("play", play ? "Pausa" : cur ? "Seguir" : "Empezar", "pri")}${b("next", "↓", "", "", 'aria-label="Línea siguiente"')}${b("opts", "Ajustes", "", "", `aria-expanded="${optsOpen}"`)}</div>`}</div>`;
   chordsNow();
 }
 function chordsNow(){
@@ -326,26 +331,99 @@ function chordsNow(){
   d.innerHTML = [...seen].slice(0, 8).map(([n, c]) => { const f = shape(c, S.tr); return b("strum", `<span>${esc(n)}</span>${diagram(f)}`, "", f.join(","), `aria-label="Escuchar ${esc(n)}"`); }).join("") || `<p class="dim">Esta canción no tiene acordes.</p>`;
   d.scrollLeft = 0;
 }
+/* reparte el tiempo de la línea entre sus palabras, según sus sílabas y las pausas */
+const silabas = t => Math.max(1, (norm(t.toLowerCase().replace(/í/g, "-i-").replace(/ú/g, "-u-")).replace(/([qg])u(?=-?[ei])/g, "$1").replace(/y(?![aeiou])/g, "i").match(/[iu]*[aeo][iu]*|[iu]+/g) || []).length);
+let W = { e: null };
+const lineW = e => [...e.querySelectorAll(".w")].map(el => ({ el, t: [...el.querySelectorAll(":scope>span>span")].map(x => x.textContent).join("").trim() })).filter(x => /[\p{L}\p{N}]/u.test(x.t));
+function words(e){
+  if (W.e === e) return W;
+  const w = lineW(e);
+  let sum = 0; w.forEach((x, j) => { x.at = sum; sum += silabas(x.t) + (j === w.length - 1 ? 1 : /[,;:.!?…]$/.test(x.t) ? .5 : 0); });
+  return W = { e, w, sum, k: -1 };
+}
+const unmark = () => { document.querySelectorAll("#body .w.ya").forEach(x => x.classList.remove("ya", "hoy")); W = { e: null }; };
+function sing(){
+  const e = $("#body .ln.cur"); if (!e) return; const o = words(e); if (!o.w.length) return;
+  const at = (performance.now() - t0) / Math.min(dur(cur) / o.sum, 900); // una sílaba dura a lo más 0,9 s: si sobra tiempo, es música sin voz
+  const k = o.w.findLastIndex(x => x.at <= at); if (k === o.k) return; o.k = k;
+  o.w.forEach((x, j) => { x.el.classList.toggle("ya", j <= k); x.el.classList.toggle("hoy", j === k); });
+}
 function mark(scroll = true){
+  unmark();
   document.querySelectorAll("#body .ln.cur").forEach(e => e.classList.remove("cur"));
   const e = $(`#body .ln[data-i="${cur}"]`); if (!e) return;
   e.classList.add("cur");
   if (scroll) { const r = e.getBoundingClientRect(); scrollTo({ top: scrollY + r.top - Math.min(innerHeight * .28, 230), behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
   chordsNow();
 }
+/* ================= seguir la voz =================
+   El navegador convierte la voz en texto y aquí se busca en qué palabra de la letra vas. */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let all = [], pos = -1, base = -1, ear = null, hist = [], now = [], skip = 0, fails = 0;
+const son = t => norm(t).replace(/[^a-z0-9]/g, "").replace(/ch/g, "x").replace(/h/g, "").replace(/v/g, "b").replace(/z|c(?=[ei])/g, "s").replace(/qu(?=[ei])|c/g, "k").replace(/ll/g, "y"); // cómo suena
+const mapa = () => { all = [...document.querySelectorAll("#body .ln")].flatMap(e => lineW(e).map(x => ({ el: x.el, l: +e.dataset.i, s: son(x.t) }))); };
+const seek = () => { const i = all.findIndex(x => x.l >= cur); base = pos = (i < 0 ? all.length : i) - 1; skip = hist.length + now.length; }; // lo oído antes de saltar ya no cuenta
+function igual(a, b){ // 1 = suenan igual, 0 = nada que ver
+  if (a === b) return 1; const n = Math.max(a.length, b.length); if (n < 3) return 0;
+  let v = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const u = [i]; for (let j = 1; j <= b.length; j++) u[j] = Math.min(v[j] + 1, u[j - 1] + 1, v[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); v = u; }
+  const x = 1 - v[b.length] / n; return x >= .6 ? x : 0;
+}
+function ubica(heard){ // compara lo último que se oyó con la letra cercana y devuelve la palabra donde va
+  const T = heard.slice(-8), lo = Math.max(base + 1, pos - 9), hi = Math.min(all.length, pos + 31); if (!T.length) return pos;
+  let prev = T.map(() => [0, 0]), best = [0, pos];
+  for (let e = lo; e < hi; e++) {
+    const row = [];
+    T.forEach((t, j) => { const m = igual(t, all[e].s), d = j ? prev[j - 1] : [0, 0], o = [[0, 0], [d[0] + (m || -.5), d[1] + (m ? 1 : 0), m > 0], [prev[j][0] - .3, prev[j][1]]]; if (j) o.push([row[j - 1][0] - .3, row[j - 1][1]]);
+      row[j] = o.reduce((a, b) => b[0] > a[0] ? b : a);
+      if (row[j][2]) { const go = e - pos, sc = row[j][0] - .35 * (T.length - 1 - j) - .03 * Math.abs(go), need = go <= 2 ? 1 : go <= 10 ? 2 : 3; // un salto largo exige más palabras seguidas
+        if (row[j][1] >= need && sc > best[0]) best = [sc, e]; } });
+    prev = row;
+  }
+  return Math.max(pos, best[1]);
+}
+function oido(){
+  if (!play) return; const h = [...hist, ...now].slice(skip), p = ubica(h);
+  if ($("#oye")) $("#oye").textContent = now.length ? "Te escucho: " + now.dicho : "Te escucho. Empieza a cantar.";
+  if (p === pos) return; pos = p; t0 = performance.now();
+  if (all[pos].l !== cur) { cur = all[pos].l; mark(); } pinta();
+}
+function pinta(){ all.forEach((x, j) => { if (x.l !== cur) return; x.el.classList.toggle("ya", j <= pos); x.el.classList.toggle("hoy", j === pos); }); }
+function avanza(){ // al terminar una línea muestra la siguiente; las que no tienen letra pasan por tiempo
+  const last = all.findLastIndex(x => x.l === cur), wait = last < 0 ? dur(cur) : pos >= last ? 450 : Infinity;
+  if (performance.now() - t0 < wait) return; t0 = performance.now();
+  if (cur >= N - 1) fin(); else { cur++; mark(); }
+}
+function idioma(){ const n = x => (S.x.match(x) || []).length; return n(/\b(the|you|and|my|is|to|i'm|of)\b/gi) > n(/\b(que|de|la|el|y|mi|tu|en|un)\b/gi) ? "en-US" : "es-CL"; }
+function escucha(){
+  calla(); const r = ear = new SR(); r.lang = idioma(); r.continuous = true; r.interimResults = true;
+  const began = performance.now();
+  r.onresult = e => { if (ear !== r) return; fails = 0; const out = []; // en Android cada resultado puede repetir el anterior: se queda el más largo
+    for (const x of e.results) { const t = x[0].transcript.trim(); if (!t) continue; if (out.length && t.toLowerCase().startsWith(out.at(-1).toLowerCase())) out[out.length - 1] = t; else out.push(t); }
+    const w = out.join(" ").split(/\s+/).filter(x => son(x)); now = w.map(son); now.dicho = w.slice(-6).join(" "); oido(); };
+  r.onerror = e => { if (ear !== r || e.error === "no-speech" || e.error === "aborted") return;
+    sinVoz(/not-allowed|service/.test(e.error) ? "Falta permiso para usar el micrófono. Actívalo en el navegador." : e.error === "network" ? "Para seguir tu voz necesitas internet." : e.error === "audio-capture" ? "No encontré un micrófono." : "Este navegador no pudo escuchar tu voz."); };
+  r.onend = () => { if (ear !== r) return; ear = null; const n = hist.length + now.length; hist = [...hist, ...now].slice(-16); skip = Math.max(0, skip - (n - hist.length)); now = []; // el navegador corta cada cierto rato: se vuelve a abrir
+    if (performance.now() - began < 1000 && ++fails > 4) return sinVoz("El navegador dejó de escuchar tu voz."); setTimeout(() => { if (play && cfg.voz && !ear) escucha(); }, 150); };
+  try { r.start(); } catch { ear = null; sinVoz("Este navegador no pudo escuchar tu voz."); }
+}
+function calla(){ const r = ear; ear = null; hist = []; now = []; skip = 0; try { r?.abort(); } catch {} }
+function sinVoz(m){ calla(); setCfg("voz", false); toast(m + " Sigo por tiempo."); if (play) { t0 = performance.now(); mark(false); } drawDock(); }
+
 /* ================= avance ================= */
 let lock; const awake = async on => { try { if (on) lock = await navigator.wakeLock?.request("screen"); else { await lock?.release(); lock = null; } } catch {} };
 const dur = i => (S.d?.[i] ?? S.sec) * 1000;
 const setRun = on => $("#body")?.classList.toggle("run", on);
-function stop(){ if (play) awake(false); play = false; rec = false; setRun(false); }
-function start(){ if (!N) return toast("La canción está vacía."); if (cur >= N - 1) cur = 0; play = true; optsOpen = false; t0 = performance.now(); acc = 0; setRun(true); awake(true); drawDock(); mark(); }
-function pause(){ acc += performance.now() - t0; play = false; awake(false); drawDock(); }
-function go(d){ cur = Math.max(0, Math.min(N - 1, cur + d)); t0 = performance.now(); acc = 0; setRun(true); mark(); if (!play) drawDock(); }
-setInterval(() => { if (!play || view !== "song" || performance.now() - t0 < dur(cur)) return;
-  if (cur >= N - 1) { play = false; awake(false); cur = 0; setRun(false); drawDock(); mark(false); } else { t0 += dur(cur); cur++; mark(); } }, 60);
+function stop(){ calla(); if (play) awake(false); play = false; rec = false; setRun(false); }
+function start(){ if (!N) return toast("La canción está vacía."); if (cur >= N - 1) cur = 0; play = true; optsOpen = false; t0 = performance.now(); acc = 0; setRun(true); awake(true); drawDock(); mark(); if (cfg.voz) { fails = 0; escucha(); } seek(); }
+function fin(){ calla(); play = false; awake(false); cur = 0; setRun(false); drawDock(); mark(false); }
+function pause(){ calla(); acc += performance.now() - t0; play = false; awake(false); drawDock(); }
+function go(d){ cur = Math.max(0, Math.min(N - 1, cur + d)); t0 = performance.now(); acc = 0; setRun(true); seek(); mark(); if (!play) drawDock(); }
+setInterval(() => { if (!play || view !== "song") return; if (cfg.voz) return avanza(); if (performance.now() - t0 < dur(cur)) return sing();
+  if (cur >= N - 1) fin(); else { t0 += dur(cur); cur++; mark(); } }, 60);
 
 /* ================= acciones ================= */
-const step1 = (k, v, lo, hi) => { S[k] = Math.max(lo, Math.min(hi, S[k] + +v)); keep(); const p = play, y = scrollY; song(); play = p; if (cur || p) { setRun(true); mark(false); } scrollTo(0, y); };
+const step1 = (k, v, lo, hi) => { S[k] = Math.max(lo, Math.min(hi, S[k] + +v)); keep(); const p = play, y = scrollY; song(); play = p; if (cur || p) { setRun(true); mark(false); if (p && cfg.voz) pinta(); } scrollTo(0, y); };
 const act = {
   tema(){ setCfg("tema", cfg.tema === "claro" ? "oscuro" : "claro"); render(); },
   new(){ draft = { id: "", t: "", a: "", x: "" }; view = "edit"; render(); },
@@ -381,6 +459,7 @@ find(site){ const t = $("#t").value.trim(), a = $("#a").value.trim(); if (!t) re
   tr(v){ step1("tr", v, -11, 11); }, capo(v){ step1("capo", v, 0, 9); },
   fs(v){ setCfg("fs", Math.max(16, Math.min(40, cfg.fs + 2 * v))); drawDock(); },
   not(){ setCfg("not", cfg.not === "la" ? "en" : "la"); step1("tr", 0, -11, 11); },
+  voz(){ if (!cfg.voz && !SR) return toast("Este navegador no reconoce la voz. Prueba con Chrome o Safari."); setCfg("voz", !cfg.voz); if (play) { t0 = performance.now(); if (cfg.voz) { fails = 0; escucha(); } else calla(); seek(); mark(false); } drawDock(); },
   strum(v){ strum(v.split(",").map(Number)); },
   rec(){ if (!N) return; stop(); rec = true; optsOpen = false; cur = 0; recD = []; t0 = 0; setRun(true); awake(true); drawDock(); mark(); toast("El tiempo parte con el primer toque."); const e = dock.querySelector("[data-a=tap]"); e.textContent = "Empezar a cantar"; },
   tap(){ const n = performance.now(); if (!t0) { t0 = n; drawDock(); return; }
