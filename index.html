@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cancionero</title>
+<meta name="description" content="Letra y acordes de guitarra que avanzan mientras cantas.">
+<meta name="theme-color" content="#211A2C">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎸</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#211A2C;--sup:#322840;--ink:#F5F0FA;--dim:#B4A7C4;--ac:#FFBE55;--on:#2A1C05;--line:#473A59;--mal:#FF9A8A}
+:root[data-t=claro]{--bg:#FBF9FD;--sup:#ECE6F3;--ink:#231A30;--dim:#64587A;--ac:#A34A00;--on:#fff;--line:#CFC4DD;--mal:#B3261E}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}
+[hidden]{display:none!important}
+main{max-width:760px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px 40px}
+h1,h2{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.12;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+h1{font-size:clamp(34px,9vw,52px)}
+h2{font-size:clamp(25px,6.4vw,36px)}
+p{margin:0}
+.dim{color:var(--dim)}.sm{font-size:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{justify-content:space-between}
+.st{display:flex;flex-direction:column;gap:14px}
+button,.btn{font:700 17px/1.2 "Atkinson Hyperlegible",system-ui,sans-serif;border:0;border-radius:10px;padding:13px 16px;min-height:46px;background:var(--sup);color:var(--ink);cursor:pointer;touch-action:manipulation;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.pri{background:var(--ac);color:var(--on)}
+.lnk{background:none;padding:10px 4px;text-decoration:underline;text-underline-offset:4px;font-weight:400}
+.del{color:var(--mal)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+label{font-weight:700;font-size:16px;display:block}
+input:not([type=range]):not([type=file]),textarea,select{font:400 18px "Atkinson Hyperlegible",system-ui,sans-serif;width:100%;margin-top:6px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--sup);color:var(--ink)}
+input::placeholder,textarea::placeholder{color:var(--dim);opacity:1}
+textarea{font:400 15px/1.45 ui-monospace,Menlo,Consolas,monospace;min-height:300px;white-space:pre;overflow-x:auto;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--ac);height:32px;margin:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ul.songs{list-style:none;margin:0;padding:0}
+ul.songs button{width:100%;background:none;border-radius:0;border-bottom:1px solid var(--line);justify-content:space-between;text-align:left;padding:15px 2px;font-weight:400}
+ul.songs b{display:block;font-size:20px}
+.tone{color:var(--ac);font-weight:700;white-space:nowrap}
+/* canción */
+#song{padding-bottom:62vh}
+.ln{padding:7px 10px;margin:0 -10px;border-radius:10px;transition:opacity .25s,background .25s;cursor:pointer;font-size:var(--fs,22px);line-height:1.25}
+.run .ln{opacity:.5}
+.run .ln.cur{opacity:1;background:var(--sup)}
+.w{display:inline-flex;white-space:pre;vertical-align:bottom}
+.w>span{display:inline-flex;flex-direction:column;justify-content:flex-end}
+.w i{font-style:normal;font-weight:700;color:var(--ac);font-size:.82em;line-height:1.3;padding-right:.4em;min-height:1.3em}
+.ln.nc .w i{display:none}
+.sec{font-weight:700;color:var(--dim);margin:26px 0 4px;font-size:16px}
+.tab{font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;margin:0}
+.gap{height:18px}
+#dock{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px max(12px,env(safe-area-inset-bottom));z-index:5}
+#dock>div{max-width:732px;margin:auto}
+#dia{display:flex;gap:6px;overflow-x:auto;min-height:104px;padding-bottom:6px}
+#dia button{flex:none;flex-direction:column;gap:2px;background:none;padding:2px 4px;font-size:16px;color:var(--ac)}
+#dia svg{width:66px;height:78px;color:var(--ink)}
+.ctl{display:flex;gap:8px;align-items:center}
+.ctl .pri{flex:1;font-size:19px;min-height:54px}
+#opts{margin-bottom:12px;max-height:46vh;overflow:auto}
+.step{display:flex;align-items:center;gap:8px}
+.step output{min-width:44px;text-align:center;font-weight:700}
+#toast{position:fixed;left:16px;right:16px;top:14px;margin:auto;max-width:520px;background:var(--ink);color:var(--bg);padding:13px 16px;border-radius:10px;z-index:9;font-weight:700}
+.prev{border-top:1px solid var(--line);padding-top:12px}
+.prev .ln{cursor:default;font-size:19px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="dock" hidden></div>
+<div id="toast" role="status" hidden></div>
+<script>
+"use strict";
+/* ================= utilidades ================= */
+const $ = s => document.querySelector(s), app = $("#app"), dock = $("#dock");
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+let tt; const toast = m => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3200); };
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem("canc-" + k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem("canc-" + k, JSON.stringify(v)); return true; } catch { toast("No se pudo guardar en este navegador."); return false; } };
+
+/* ================= acordes ================= */
+const EN = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, LA = { DO: 0, RE: 2, MI: 4, FA: 5, SOL: 7, LA: 9, SI: 11 };
+const NOM = { en: ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"], la: ["Do", "Do#", "Re", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"] };
+const SUF = "((?:maj|min|dim|aug|sus|add|mM|M|m|[#b+\\-°º]|[0-9]|\\((?:[#b]?[0-9]+|maj7|sus[24])\\))*)";
+const R_EN = new RegExp("^([A-G])([#b]?)" + SUF + "(?:/([A-G])([#b]?))?\\*?$");
+const R_LA = new RegExp("^(DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si)([#b]?)" + SUF + "(?:/(DO|RE|MI|FA|SOL|LA|SI|Do|Re|Mi|Fa|Sol|La|Si)([#b]?))?\\*?$");
+const alt = a => a === "#" ? 1 : a === "b" ? -1 : 0, m12 = n => ((n % 12) + 12) % 12;
+function chord(t){
+  let m = R_LA.exec(t), M = LA; if (!m) { m = R_EN.exec(t); M = EN; } if (!m) return null;
+  return { r: m12(M[m[1].toUpperCase()] + alt(m[2])), s: m[3].replace(/^-/, "m").replace(/^min/, "m"), b: m[4] ? m12(M[m[4].toUpperCase()] + alt(m[5])) : null };
+}
+const name = (c, tr = 0) => { const N = NOM[cfg.not]; return N[m12(c.r + tr)] + c.s + (c.b === null ? "" : "/" + N[m12(c.b + tr)]); };
+
+/* posiciones: de la 6ª a la 1ª cuerda; x = no se toca */
+const OPEN = { "0": "x32010", "0:7": "x32310", "0:maj7": "x32000", "0:add9": "x32030", "2": "xx0232", "2:m": "xx0231", "2:7": "xx0212", "2:m7": "xx0211", "2:maj7": "xx0222", "2:sus4": "xx0233", "2:sus2": "xx0230", "4": "022100", "4:m": "022000", "4:7": "020100", "4:m7": "022030", "4:maj7": "021100", "4:sus4": "022200", "5:maj7": "xx3210", "7": "320003", "7:7": "320001", "7:maj7": "320002", "7:6": "320000", "9": "x02220", "9:m": "x02210", "9:7": "x02020", "9:m7": "x02010", "9:maj7": "x02120", "9:sus4": "x02230", "9:sus2": "x02200", "11:7": "x21202" };
+const SH_E = { "": "022100", m: "022000", 7: "020100", m7: "020000", maj7: "021100", sus4: "022200" };
+const SH_A = { "": "x02220", m: "x02210", 7: "x02020", m7: "x02010", maj7: "x02120", sus4: "x02230", sus2: "x02200", 6: "x02222", dim: "x0121x", m6: "x02212", aug: "x03221" };
+function simple(s){ // lleva sufijos raros al más cercano que tiene dibujo
+  s = s.replace(/[()]/g, "");
+  if (/^(dim|°|º)/.test(s) || /^m7b5/.test(s)) return "dim";
+  if (/^(aug|\+)/.test(s)) return "aug";
+  if (/^(maj|M|7\+|7M)/.test(s)) return "maj7";
+  if (/^sus2/.test(s)) return "sus2"; if (/sus/.test(s)) return "sus4";
+  if (/^m(6)/.test(s)) return "m6"; if (/^m.*(7|9|11)/.test(s)) return "m7"; if (/^m/.test(s)) return "m";
+  if (/^add9|^2$/.test(s)) return "add9"; if (/^6/.test(s)) return "6"; if (/^(7|9|11|13)/.test(s)) return "7";
+  return "";
+}
+function shape(c, tr){
+  const r = m12(c.r + tr); let s = simple(c.s);
+  const o = OPEN[r + (s ? ":" + s : "")]; if (o) return [...o].map(x => x === "x" ? -1 : +x);
+  if (s === "add9") s = "";
+  const opts = []; const mk = (sh, base) => sh && opts.push([base, [...sh].map(x => x === "x" ? -1 : +x + base)]);
+  mk(SH_E[s], m12(r - 4)); mk(SH_A[s], m12(r - 9));
+  return opts.sort((a, b) => a[0] - b[0])[0]?.[1] || [-1, -1, -1, -1, -1, -1];
+}
+function diagram(fr){
+  const on = fr.filter(f => f > 0), mx = Math.max(...on, 0), mn = Math.min(...on), base = mx <= 4 ? 1 : mn, X = i => 14 + i * 9.6, Y = f => 14 + f * 14;
+  let g = "";
+  for (let i = 0; i < 6; i++) g += `<path d="M${X(i)} 14V70"/>`;
+  for (let f = 0; f < 5; f++) g += `<path d="M14 ${Y(f)}H62" ${f === 0 && base === 1 ? 'stroke-width="3.5"' : ""}/>`;
+  let d = "";
+  const at = fr.map((f, i) => f === base ? i : -1).filter(i => i >= 0);
+  if (base > 1 && at.length > 1) d += `<rect x="${X(at[0]) - 4}" y="${Y(.5) - 3.5}" width="${X(at.at(-1)) - X(at[0]) + 8}" height="7" rx="3.5"/>`;
+  fr.forEach((f, i) => { if (f > 0) d += `<circle cx="${X(i)}" cy="${Y(f - base + .5)}" r="4.3"/>`; else d += `<text x="${X(i)}" y="9" font-size="9" text-anchor="middle">${f ? "×" : "○"}</text>`; });
+  if (base > 1) d += `<text x="1" y="25" font-size="10">${base}</text>`;
+  return `<svg viewBox="0 0 68 80" aria-hidden="true"><g stroke="currentColor" fill="none" opacity=".55">${g}</g><g fill="currentColor">${d}</g></svg>`;
+}
+let ac; function strum(fr){
+  ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+  const T = [40, 45, 50, 55, 59, 64]; let k = 0;
+  fr.forEach((f, i) => { if (f < 0) return; // cuerda pulsada: ruido corto realimentado (Karplus-Strong)
+    const hz = 440 * 2 ** ((T[i] + f - 69) / 12), sr = ac.sampleRate, n = Math.round(sr / hz), L = Math.floor(sr * 1.8), b = ac.createBuffer(1, L, sr), d = b.getChannelData(0);
+    for (let j = 0; j < L; j++) d[j] = j < n ? Math.random() * 2 - 1 : .4982 * (d[j - n] + d[j - n + (j > n ? -1 : 0)] || 0);
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = .16; s.connect(g).connect(ac.destination); s.start(ac.currentTime + .02 + k++ * .035); });
+}
+
+/* ================= leer el texto pegado ================= */
+const FILL = /^(\||\|\||-|–|%|\/|x\d+|\(x\d+\)|\(\d+\)|N\.?C\.?|\.\.\.)$/i;
+const isChords = l => { const t = l.trim().split(/\s+/); let n = 0; for (const x of t) { if (chord(x.replace(/^[(|]+|[)|,]+$/g, "")) || chord(x)) n++; else if (!FILL.test(x)) return false; } return n > 0; };
+const isTab = l => /^\s*[A-Ga-g]?[#b]?\s*[|:].*-{3,}/.test(l) || /^\s*-{4,}/.test(l);
+const SECW = /^(intro|introducci[oó]n|verso|estrofa|coro|estribillo|pre-?coro|puente|bridge|chorus|verse|solo|final|outro|interludio|instrumental)\b[\s\d.xX()]*:?$/i;
+function parse(txt){
+  const L = String(txt).replace(/\r/g, "").replace(/\u00a0/g, " ").replace(/\t/g, "    ").split("\n"), out = [];
+  const cAt = l => [...l.matchAll(/\S+/g)].map(m => { const lead = m[0].match(/^[(|]*/)[0].length; const c = chord(m[0]) || chord(m[0].replace(/^[(|]+|[)|,]+$/g, "")); return c && { i: m.index + lead, c }; }).filter(Boolean);
+  for (let k = 0; k < L.length; k++) {
+    const l = L[k].replace(/\s+$/, ""), t = l.trim();
+    if (!t) { if (out.length && out.at(-1).k !== "gap") out.push({ k: "gap" }); continue; }
+    if (isTab(l)) { if (out.at(-1)?.k === "tab") out.at(-1).t += "\n" + l; else out.push({ k: "tab", t: l }); continue; }
+    const br = /^\[([^\]]+)\]$/.exec(t);
+    if ((br && !chord(br[1])) || SECW.test(t)) { out.push({ k: "sec", t: br ? br[1] : t.replace(/:$/, "") }); continue; }
+    if (/\[[^\]]+\]/.test(l) && [...l.matchAll(/\[([^\]]+)\]/g)].some(m => chord(m[1]))) { // [C] dentro de la letra
+      const s = []; let last = 0, cur = null;
+      for (const m of l.matchAll(/\[([^\]]+)\]/g)) { const c = chord(m[1]); if (!c) continue; s.push({ c: cur, t: l.slice(last, m.index) }); cur = c; last = m.index + m[0].length; }
+      s.push({ c: cur, t: l.slice(last) }); out.push({ k: "ln", s: s.filter(x => x.c || x.t) }); continue;
+    }
+    const pre = /^([A-Za-zÀ-ÿ]+(?:\s\d)?):\s+(.+)$/.exec(t); // "Intro: C G Am"
+    if (pre && isChords(pre[2])) { out.push({ k: "sec", t: pre[1] }, { k: "ln", s: cAt(pre[2]).map(x => ({ c: x.c, t: " " })) }); continue; }
+    if (isChords(l)) {
+      const cs = cAt(l), nx = L[k + 1]?.replace(/\s+$/, "") ?? "";
+      if (nx.trim() && !isChords(nx) && !isTab(nx) && !SECW.test(nx.trim()) && !/^\s*\[[^\]]+\]\s*$/.test(nx)) {
+        cs.forEach((x, j) => { if (nx[x.i] === " " && /\S/.test(nx[x.i + 1] || "") && x.i + 1 < (cs[j + 1]?.i ?? Infinity)) x.i++; }); // cae en el espacio: va con la palabra que sigue
+        const s = []; if (cs[0].i > 0) s.push({ c: null, t: nx.slice(0, cs[0].i) });
+        cs.forEach((x, j) => s.push({ c: x.c, t: nx.slice(x.i, cs[j + 1]?.i) || " " }));
+        s[0].t = s[0].t.replace(/^\s+(?=\S)/, ""); out.push({ k: "ln", s: s.filter(x => x.c || x.t) }); k++;
+      } else out.push({ k: "ln", s: cs.map(x => ({ c: x.c, t: " " })) });
+      continue;
+    }
+    out.push({ k: "ln", s: [{ c: null, t }] });
+  }
+  while (out.at(-1)?.k === "gap") out.pop();
+  return out;
+}
+function lineHTML(l, i, tr){ // cada palabra queda entera aunque el acorde cambie a mitad
+  const words = [[]];
+  l.s.forEach(p => { const parts = p.t.match(/\S+\s*|\s+/g) || [""]; parts.forEach((t, j) => { words.at(-1).push({ c: j ? null : p.c, t }); if (/\s$/.test(t)) words.push([]); }); });
+  const nc = !l.s.some(p => p.c);
+  return `<div class="ln${nc ? " nc" : ""}" data-i="${i}">${words.filter(w => w.length).map(w => `<span class="w">${w.map(p => `<span><i>${p.c ? esc(name(p.c, tr)) : ""}</i><span>${esc(p.t)}</span></span>`).join("")}</span>`).join("")}</div>`;
+}
+function songHTML(P, tr){ let i = 0; return P.map(l => l.k === "ln" ? lineHTML(l, i++, tr) : l.k === "sec" ? `<p class="sec">${esc(l.t)}</p>` : l.k === "tab" ? `<pre class="tab">${esc(l.t)}</pre>` : `<div class="gap"></div>`).join(""); }
+
+/* ================= datos ================= */
+const DEMO = [
+  { id: "demo1", t: "Cielito lindo", a: "Quirino Mendoza y Cortés", x: `[Estrofa]
+De la [C]sierra morena,
+cielito [G7]lindo, vienen bajando
+un par de [G7]ojitos negros,
+cielito lindo, de contra[C]bando.
+
+[Coro]
+[C]Ay, [C7]ay, ay, [F]ay,
+[G7]canta y no [C]llores,
+porque can[G7]tando se alegran,
+cielito lindo, los cora[C]zones.` },
+  { id: "demo2", t: "Noche de paz", a: "Franz Xaver Gruber", x: `C
+Noche de paz, noche de amor,
+G7           C
+todo duerme en derredor.
+F                         C
+Entre sus astros que esparcen su luz,
+F                          C
+bella anunciando al niñito Jesús,
+G7                   C
+brilla la estrella de paz,
+C            G7      C
+brilla la estrella de paz.` }];
+let songs = load("songs", null); if (!songs) { songs = DEMO.map(s => ({ ...s, tr: 0, capo: 0, sec: 5, d: null })); save("songs", songs); }
+let cfg = { not: "la", fs: 22, tema: "oscuro", ...load("cfg", {}) };
+const setCfg = (k, v) => { cfg[k] = v; save("cfg", cfg); look(); };
+const look = () => { document.documentElement.dataset.t = cfg.tema; document.documentElement.style.setProperty("--fs", cfg.fs + "px"); };
+let view = "lib", S = null, P = [], N = 0, q = "", cur = 0, play = false, rec = false, t0 = 0, acc = 0, recD = [], optsOpen = false, draft = null;
+const keep = () => { save("songs", songs); };
+const key = s => { const l = parse(s.x).find(l => l.s?.some(p => p.c)); return l ? name(l.s.find(p => p.c).c, s.tr) : ""; };
+
+/* ================= pantallas ================= */
+const b = (a, t, c = "", v = "", x = "") => `<button type="button" class="${c}" data-a="${a}" data-v="${v}" ${x}>${t}</button>`;
+function render(){ stop(); dock.hidden = view !== "song"; ({ lib, edit, song })[view](); scrollTo(0, 0); }
+const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function listHTML(){
+  const r = songs.filter(s => norm(s.t + " " + s.a).includes(norm(q))).sort((a, c) => a.t.localeCompare(c.t, "es"));
+  return r.length ? `<ul class="songs">${r.map(s => `<li>${b("open", `<span><b>${esc(s.t)}</b><span class="dim">${esc(s.a)}</span></span><span class="tone">${esc(key(s))}</span>`, "", s.id)}</li>`).join("")}</ul>` : `<p class="dim">${songs.length ? "Ninguna canción coincide con la búsqueda." : "Todavía no hay canciones. Agrega la primera."}</p>`;
+}
+function lib(){
+  app.innerHTML = `<div class="st"><div class="row sp"><h1>Cancionero</h1>${b("tema", cfg.tema === "claro" ? "Modo oscuro" : "Modo claro", "lnk")}</div>
+    ${b("new", "Agregar canción", "pri")}
+    <label>Buscar<input id="q" type="search" value="${esc(q)}" placeholder="Título o artista" autocomplete="off"></label>
+    <div id="list">${listHTML()}</div>
+    <div class="row">${b("exp", "Guardar respaldo", "lnk")}<button type="button" class="lnk" data-a="imp">Cargar respaldo</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+    <p class="dim sm">Las canciones quedan solo en este navegador. Guarda un respaldo para pasarlas a otro celular o por si borras los datos.</p></div>`;
+}
+function edit(){
+  const s = draft;
+  app.innerHTML = `<div class="st"><h2>${s.id ? "Editar canción" : "Agregar canción"}</h2>
+    <label>Título<input id="t" value="${esc(s.t)}" autocomplete="off"></label>
+    <label>Artista<input id="a" value="${esc(s.a)}" autocomplete="off"></label>
+    <div>${b("find", "Buscar los acordes en internet", "lnk")}</div>
+    <label>Letra y acordes<textarea id="x" spellcheck="false" autocapitalize="off" placeholder="DO           SOL&#10;Pega aquí la canción&#10;LAm          FA&#10;con los acordes arriba">${esc(s.x)}</textarea></label>
+    <p class="dim sm">Sirve con los acordes sobre la letra o entre corchetes, como [Am]. Acepta DO RE MI y C D E.</p>
+    <div class="row">${b("saveSong", "Guardar canción", "pri")}${b("cancel", "Cancelar")}${s.id ? b("del", "Eliminar", "lnk del") : ""}</div>
+    <div class="prev"><p class="sec" style="margin-top:0">Así se verá</p><div id="prev"></div></div></div>`;
+  preview();
+}
+function preview(){ const x = $("#x").value; $("#prev").innerHTML = x.trim() ? songHTML(parse(x), 0) : `<p class="dim">Pega una canción para verla aquí.</p>`; }
+function song(){
+  P = parse(S.x); N = P.filter(l => l.k === "ln").length; cur = Math.min(cur, Math.max(0, N - 1));
+  app.innerHTML = `<div id="song"><div class="row sp">${b("back", "← Canciones", "lnk")}${b("edit", "Editar", "lnk")}</div>
+    <h2>${esc(S.t)}</h2><p class="dim">${esc(S.a)}${S.capo ? ` · Capo en traste ${S.capo}` : ""}</p><div id="body" style="margin-top:18px">${songHTML(P, S.tr)}</div></div>`;
+  drawDock(); mark(false);
+}
+const step = (label, a, val) => `<div class="row sp"><span>${label}</span><span class="step">${b(a, "−", "", -1, `aria-label="Bajar ${label}"`)}<output>${val}</output>${b(a, "+", "", 1, `aria-label="Subir ${label}"`)}</span></div>`;
+function drawDock(){
+  dock.innerHTML = `<div>${optsOpen ? `<div id="opts" class="st">
+      ${step("Tono", "tr", S.tr > 0 ? "+" + S.tr : S.tr)}${step("Capo", "capo", S.capo || "no")}${step("Tamaño de letra", "fs", cfg.fs)}
+      <div class="row sp"><span>Acordes</span>${b("not", cfg.not === "la" ? "Do Re Mi" : "C D E")}</div>
+      ${S.d ? `<div class="row sp"><span>Sigue el ritmo que marcaste</span>${b("unrec", "Borrar ritmo", "lnk del")}</div>` : `<label for="spd">Segundos por línea: <span id="spv">${S.sec}</span></label><input type="range" id="spd" min="2" max="14" step="0.5" value="${S.sec}">`}
+      ${b("rec", S.d ? "Marcar el ritmo de nuevo" : "Marcar el ritmo cantando")}</div>` : ""}
+    ${rec ? `<p style="padding:4px 0 12px">Canta y toca el botón cada vez que <strong>empiece la línea siguiente</strong>.</p><div class="ctl">${b("tap", cur >= N - 1 ? "Terminar" : "Siguiente línea", "pri", "", `style="min-height:96px"`)}${b("norec", "Cancelar")}</div>`
+      : `<div id="dia"></div><div class="ctl">${b("prev", "↑", "", "", 'aria-label="Línea anterior"')}${b("play", play ? "Pausa" : cur ? "Seguir" : "Empezar", "pri")}${b("next", "↓", "", "", 'aria-label="Línea siguiente"')}${b("opts", "Ajustes", "", "", `aria-expanded="${optsOpen}"`)}</div>`}</div>`;
+  chordsNow();
+}
+function chordsNow(){
+  const d = $("#dia"); if (!d) return;
+  const ls = P.filter(l => l.k === "ln"), seen = new Map();
+  for (let i = cur; i < ls.length && seen.size < 6; i++) ls[i].s.forEach(p => { if (p.c) seen.set(name(p.c, S.tr), p.c); }); // los de esta línea primero
+  d.innerHTML = [...seen].slice(0, 8).map(([n, c]) => { const f = shape(c, S.tr); return b("strum", `<span>${esc(n)}</span>${diagram(f)}`, "", f.join(","), `aria-label="Escuchar ${esc(n)}"`); }).join("") || `<p class="dim">Esta canción no tiene acordes.</p>`;
+  d.scrollLeft = 0;
+}
+function mark(scroll = true){
+  document.querySelectorAll("#body .ln.cur").forEach(e => e.classList.remove("cur"));
+  const e = $(`#body .ln[data-i="${cur}"]`); if (!e) return;
+  e.classList.add("cur");
+  if (scroll) { const r = e.getBoundingClientRect(); scrollTo({ top: scrollY + r.top - Math.min(innerHeight * .28, 230), behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
+  chordsNow();
+}
+/* ================= avance ================= */
+let lock; const awake = async on => { try { if (on) lock = await navigator.wakeLock?.request("screen"); else { await lock?.release(); lock = null; } } catch {} };
+const dur = i => (S.d?.[i] ?? S.sec) * 1000;
+const setRun = on => $("#body")?.classList.toggle("run", on);
+function stop(){ if (play) awake(false); play = false; rec = false; setRun(false); }
+function start(){ if (!N) return toast("La canción está vacía."); if (cur >= N - 1) cur = 0; play = true; optsOpen = false; t0 = performance.now(); acc = 0; setRun(true); awake(true); drawDock(); mark(); }
+function pause(){ acc += performance.now() - t0; play = false; awake(false); drawDock(); }
+function go(d){ cur = Math.max(0, Math.min(N - 1, cur + d)); t0 = performance.now(); acc = 0; setRun(true); mark(); if (!play) drawDock(); }
+setInterval(() => { if (!play || view !== "song" || performance.now() - t0 < dur(cur)) return;
+  if (cur >= N - 1) { play = false; awake(false); cur = 0; setRun(false); drawDock(); mark(false); } else { t0 += dur(cur); cur++; mark(); } }, 60);
+
+/* ================= acciones ================= */
+const step1 = (k, v, lo, hi) => { S[k] = Math.max(lo, Math.min(hi, S[k] + +v)); keep(); const p = play, y = scrollY; song(); play = p; if (cur || p) { setRun(true); mark(false); } scrollTo(0, y); };
+const act = {
+  tema(){ setCfg("tema", cfg.tema === "claro" ? "oscuro" : "claro"); render(); },
+  new(){ draft = { id: "", t: "", a: "", x: "" }; view = "edit"; render(); },
+  open(id){ S = songs.find(s => s.id === id); cur = 0; optsOpen = false; view = "song"; render(); },
+  back(){ view = "lib"; render(); },
+  edit(){ draft = S; view = "edit"; render(); },
+  cancel(){ view = draft.id ? "song" : "lib"; render(); },
+  find(){ const t = $("#t").value.trim(), a = $("#a").value.trim(); if (!t) return toast("Escribe primero el título."); window.open("https://www.google.com/search?q=" + encodeURIComponent(`${t} ${a} acordes guitarra lacuerda`), "_blank", "noopener"); },
+  saveSong(){
+    const t = $("#t").value.trim(), a = $("#a").value.trim(), x = $("#x").value.replace(/\s+$/, "");
+    if (!t) return toast("Falta el título."); if (!x.trim()) return toast("Falta la letra.");
+    if (draft.id) { if (draft.x !== x && parse(draft.x).filter(l => l.k === "ln").length !== parse(x).filter(l => l.k === "ln").length) draft.d = null; Object.assign(draft, { t, a, x }); S = draft; }
+    else songs.push(S = { id: uid(), t, a, x, tr: 0, capo: 0, sec: 5, d: null });
+    keep(); cur = 0; view = "song"; render();
+  },
+  del(){ if (!confirm(`¿Eliminar «${draft.t}»? No se puede deshacer.`)) return; songs = songs.filter(s => s !== draft); keep(); view = "lib"; render(); },
+  play(){ play ? pause() : start(); }, prev(){ go(-1); }, next(){ go(1); },
+  opts(){ optsOpen = !optsOpen; drawDock(); },
+  tr(v){ step1("tr", v, -11, 11); }, capo(v){ step1("capo", v, 0, 9); },
+  fs(v){ setCfg("fs", Math.max(16, Math.min(40, cfg.fs + 2 * v))); drawDock(); },
+  not(){ setCfg("not", cfg.not === "la" ? "en" : "la"); step1("tr", 0, -11, 11); },
+  strum(v){ strum(v.split(",").map(Number)); },
+  rec(){ if (!N) return; stop(); rec = true; optsOpen = false; cur = 0; recD = []; t0 = 0; setRun(true); awake(true); drawDock(); mark(); toast("El tiempo parte con el primer toque."); const e = dock.querySelector("[data-a=tap]"); e.textContent = "Empezar a cantar"; },
+  tap(){ const n = performance.now(); if (!t0) { t0 = n; drawDock(); return; }
+    recD.push(Math.max(.3, (n - t0) / 1000)); t0 = n;
+    if (cur >= N - 1) { S.d = recD; keep(); rec = false; cur = 0; setRun(false); awake(false); drawDock(); mark(); toast("Ritmo guardado. La letra avanzará como la cantaste."); } else { cur++; drawDock(); mark(); } },
+  norec(){ rec = false; cur = 0; setRun(false); awake(false); drawDock(); mark(false); },
+  unrec(){ S.d = null; keep(); drawDock(); },
+  exp(){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ cancionero: 1, songs })], { type: "application/json" })); a.download = "cancionero-respaldo.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
+  imp(){ $("#file").click(); }
+};
+document.addEventListener("click", e => { const x = e.target.closest("[data-a]"); if (x) return act[x.dataset.a](x.dataset.v);
+  const l = e.target.closest("#body .ln"); if (l && !rec) { cur = +l.dataset.i; go(0); } });
+app.addEventListener("input", e => { if (e.target.id === "q") { q = e.target.value; $("#list").innerHTML = listHTML(); } if (e.target.id === "x") preview(); });
+dock.addEventListener("input", e => { if (e.target.id === "spd") { S.sec = +e.target.value; $("#spv").textContent = S.sec; keep(); } });
+app.addEventListener("change", async e => { if (e.target.id !== "file" || !e.target.files[0]) return;
+  try { const j = JSON.parse(await e.target.files[0].text()); let n = 0;
+    for (const r of j.songs) { if (typeof r.t !== "string" || typeof r.x !== "string") continue;
+      const s = { id: String(r.id || uid()), t: r.t, a: String(r.a || ""), x: r.x, tr: Number(r.tr) || 0, capo: Number(r.capo) || 0, sec: Number(r.sec) || 5, d: Array.isArray(r.d) ? r.d.map(v => Number(v) || 5) : null };
+      const i = songs.findIndex(o => o.id === s.id); if (i < 0) songs.push(s); else songs[i] = s; n++; }
+    keep(); render(); toast(n + (n === 1 ? " canción cargada." : " canciones cargadas."));
+  } catch { toast("Ese archivo no es un respaldo del cancionero."); } });
+document.addEventListener("keydown", e => { if (view !== "song" || e.target.closest("input,textarea")) return; // sirve con pedales Bluetooth
+  const k = e.key; if (k === " ") { e.preventDefault(); if (!e.repeat) rec ? act.tap() : act.play(); } else if (!rec && ["ArrowDown", "PageDown", "ArrowRight"].includes(k)) { e.preventDefault(); go(1); } else if (!rec && ["ArrowUp", "PageUp", "ArrowLeft"].includes(k)) { e.preventDefault(); go(-1); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (play) pause(); } });
+look(); render();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

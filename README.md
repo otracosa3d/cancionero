@@ -1,0 +1,23 @@
+# Cancionero
+
+Letra y acordes de guitarra que avanzan solos mientras cantas. Funciona en el celular y, después de abrirlo una vez, también sin internet.
+
+## Publicarlo
+
+En el repositorio: **Settings → Pages → Deploy from a branch → `main` / `(root)` → Save**. Queda en `https://otracosa3d.github.io/cancionero/`.
+
+## Agregar canciones
+
+**Agregar canción**, pega la letra con los acordes y guarda. Acepta acordes sobre la letra o entre corchetes (`[Am]`), en `DO RE MI` o `C D E`.
+
+## Tocar
+
+- **Empezar** hace avanzar la letra. Toca cualquier línea para saltar a ella.
+- **Ajustes** cambia tono, capo, tamaño de letra, tipo de acordes y velocidad.
+- **Marcar el ritmo cantando** guarda cuánto dura cada línea, para que avance como tú la cantas.
+- Toca un acorde para escucharlo.
+- Con teclado o pedal Bluetooth: espacio para empezar o pausar, flechas o Re Pág/Av Pág para cambiar de línea.
+
+## Dónde quedan las canciones
+
+Solo en el navegador de cada persona. No se suben a este repositorio, que es público: las letras suelen tener derechos de autor. **Guardar respaldo** descarga un archivo para pasarlas a otro celular.
