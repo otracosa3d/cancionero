@@ -79,6 +79,12 @@ ul.songs button.pick{justify-content:flex-start;gap:14px}
 #toast{position:fixed;left:16px;right:16px;top:14px;margin:auto;max-width:520px;background:var(--ink);color:var(--bg);padding:13px 16px;border-radius:10px;z-index:9;font-weight:700}
 .prev{border-top:1px solid var(--line);padding-top:12px}
 .prev .ln{cursor:default;font-size:19px}
+/* salas en vivo */
+.vivo{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ac)}
+#qr{background:#fff;color:#1b1424;border-radius:14px;padding:18px;width:min(270px,100%);text-align:center}
+#qr svg{display:block;width:100%;height:auto}#qr p{margin-top:12px;font-size:16px}
+.sc .w i{display:none}
+.sc .ln.mu::after{content:"♪";color:var(--dim)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -193,7 +199,7 @@ function lineHTML(l, i, tr){ // cada palabra queda entera aunque el acorde cambi
   const words = [[]];
   l.s.forEach(p => { const parts = p.t.match(/\S+\s*|\s+/g) || [""]; parts.forEach((t, j) => { words.at(-1).push({ c: j ? null : p.c, t }); if (/\s$/.test(t)) words.push([]); }); });
   const nc = !l.s.some(p => p.c);
-  return `<div class="ln${nc ? " nc" : ""}" data-i="${i}">${words.filter(w => w.length).map(w => `<span class="w">${w.map(p => `<span><i>${p.c ? esc(name(p.c, tr)) : ""}</i><span>${esc(p.t)}</span></span>`).join("")}</span>`).join("")}</div>`;
+  return `<div class="ln${nc ? " nc" : ""}${l.s.some(p => /[\p{L}\p{N}]/u.test(p.t)) ? "" : " mu"}" data-i="${i}">${words.filter(w => w.length).map(w => `<span class="w">${w.map(p => `<span><i>${p.c ? esc(name(p.c, tr)) : ""}</i><span>${esc(p.t)}</span></span>`).join("")}</span>`).join("")}</div>`;
 }
 function songHTML(P, tr){ let i = 0; return P.map(l => l.k === "ln" ? lineHTML(l, i++, tr) : l.k === "sec" ? `<p class="sec">${esc(l.t)}</p>` : l.k === "tab" ? `<pre class="tab">${esc(l.t)}</pre>` : `<div class="gap"></div>`).join(""); }
 
@@ -225,7 +231,7 @@ brilla la estrella de paz.` }];
 let songs = load("songs", null); if (!songs) { songs = DEMO.map(s => ({ ...s, tr: 0, capo: 0, sec: 5, d: null })); save("songs", songs); }
 let lists = load("lists", []), L = "", pick = false, found = null;
 const keepL = () => save("lists", lists), curL = () => lists.find(l => l.id === L);
-let cfg = { not: "la", fs: 22, tema: "oscuro", voz: false, ...load("cfg", {}) };
+let cfg = { not: "la", fs: 22, tema: "oscuro", voz: false, acg: true, ...load("cfg", {}) };
 const setCfg = (k, v) => { cfg[k] = v; save("cfg", cfg); look(); };
 const look = () => { document.documentElement.dataset.t = cfg.tema; document.documentElement.style.setProperty("--fs", cfg.fs + "px"); };
 let view = "lib", S = null, P = [], N = 0, q = "", cur = 0, play = false, rec = false, t0 = 0, acc = 0, recD = [], optsOpen = false, draft = null;
@@ -234,7 +240,7 @@ const key = s => { const l = parse(s.x).find(l => l.s?.some(p => p.c)); return l
 
 /* ================= pantallas ================= */
 const b = (a, t, c = "", v = "", x = "") => `<button type="button" class="${c}" data-a="${a}" data-v="${v}" ${x}>${t}</button>`;
-function render(){ stop(); dock.hidden = view !== "song"; ({ lib, edit, song, imp })[view](); scrollTo(0, 0); }
+function render(){ stop(); dock.hidden = view !== "song"; ({ lib, edit, song, imp, sala: salaVista, oir })[view](); scrollTo(0, 0); }
 const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function listHTML(){
   const l = curL(), az = (a, c) => a.t.localeCompare(c.t, "es") || a.a.localeCompare(c.a, "es");
@@ -251,6 +257,7 @@ function lib(){
     <label>Buscar<input id="q" type="search" value="${esc(q)}" placeholder="Título o artista" autocomplete="off"></label><div id="list">${listHTML()}</div>
     <div style="position:sticky;bottom:12px">${b("picked", "Listo", "pri", "", 'style="width:100%"')}</div></div>`; return; }
   app.innerHTML = `<div class="st"><div class="row sp"><h1>Cancionero</h1>${b("tema", cfg.tema === "claro" ? "Modo oscuro" : "Modo claro", "lnk")}</div>
+    <div>${chapa()}</div>
     <div class="g2">${b("new", "Agregar canción", "pri")}${b("pdf", "Cargar un PDF")}</div><input type="file" id="pdf" accept=".pdf,application/pdf" hidden>
     <div class="chips">${b("list", `Todas (${songs.length})`, "", "", `aria-pressed="${!L}"`)}${lists.map(x => b("list", `${esc(x.n)} (${x.ids.length})`, "", x.id, `aria-pressed="${L === x.id}"`)).join("")}${b("newList", "+ Nueva lista")}</div>
     ${l ? `<div class="row">${b("choose", "Elegir canciones")}${b("rename", "Cambiar nombre", "lnk")}${b("delList", "Eliminar lista", "lnk del")}</div>` : ""}
@@ -307,7 +314,7 @@ function preview(){ const x = $("#x").value; $("#prev").innerHTML = x.trim() ? s
 const nextS = () => { const a = curL()?.ids, i = a ? a.indexOf(S.id) : -1; return i >= 0 ? songs.find(s => s.id === a[i + 1]) : null; };
 function song(){
   P = parse(S.x); N = P.filter(l => l.k === "ln").length; cur = Math.min(cur, Math.max(0, N - 1));
-  app.innerHTML = `<div id="song"><div class="row sp">${b("back", "← " + esc(curL()?.n || "Canciones"), "lnk")}${b("edit", "Editar", "lnk")}</div>
+  app.innerHTML = `<div id="song"><div class="row sp">${b("back", "← " + esc(curL()?.n || "Canciones"), "lnk")}${chapa()}${b("edit", "Editar", "lnk")}</div>
     <h2>${esc(S.t)}</h2><p class="dim">${esc(S.a)}${S.capo ? ` · Capo en traste ${S.capo}` : ""}</p><div id="body" style="margin-top:18px">${songHTML(P, S.tr)}</div>${nextS() ? `<div style="margin-top:36px">${b("open", `Siguiente: ${esc(nextS().t)} →`, "", nextS().id)}</div>` : ""}</div>`;
   mapa(); drawDock(); mark(false);
 }
@@ -455,10 +462,10 @@ find(site){ const t = $("#t").value.trim(), a = $("#a").value.trim(); if (!t) re
   },
   del(){ if (!confirm(`¿Eliminar «${draft.t}»? No se puede deshacer.`)) return; songs = songs.filter(s => s !== draft); keep(); lists.forEach(l => l.ids = l.ids.filter(i => i !== draft.id)); keepL(); view = "lib"; render(); },
   play(){ play ? pause() : start(); }, prev(){ go(-1); }, next(){ go(1); },
-  opts(){ optsOpen = !optsOpen; drawDock(); },
+  opts(){ optsOpen = !optsOpen; drawD(); },
   tr(v){ step1("tr", v, -11, 11); }, capo(v){ step1("capo", v, 0, 9); },
-  fs(v){ setCfg("fs", Math.max(16, Math.min(40, cfg.fs + 2 * v))); drawDock(); },
-  not(){ setCfg("not", cfg.not === "la" ? "en" : "la"); step1("tr", 0, -11, 11); },
+  fs(v){ setCfg("fs", Math.max(16, Math.min(40, cfg.fs + 2 * v))); drawD(); },
+  not(){ setCfg("not", cfg.not === "la" ? "en" : "la"); if (view === "oir") return oir(); step1("tr", 0, -11, 11); },
   voz(){ if (!cfg.voz && !SR) return toast("Este navegador no reconoce la voz. Prueba con Chrome o Safari."); setCfg("voz", !cfg.voz); if (play) { t0 = performance.now(); if (cfg.voz) { fails = 0; escucha(); } else calla(); seek(); mark(false); } drawDock(); },
   strum(v){ strum(v.split(",").map(Number)); },
   rec(){ if (!N) return; stop(); rec = true; optsOpen = false; cur = 0; recD = []; t0 = 0; setRun(true); awake(true); drawDock(); mark(); toast("El tiempo parte con el primer toque."); const e = dock.querySelector("[data-a=tap]"); e.textContent = "Empezar a cantar"; },
@@ -470,8 +477,9 @@ find(site){ const t = $("#t").value.trim(), a = $("#a").value.trim(); if (!t) re
   exp(){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ cancionero: 1, songs, lists })], { type: "application/json" })); a.download = "cancionero-respaldo.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   imp(){ $("#file").click(); }
 };
+const drawD = () => view === "oir" ? dockOir() : drawDock();
 document.addEventListener("click", e => { const x = e.target.closest("[data-a]"); if (x) return act[x.dataset.a](x.dataset.v);
-  const l = e.target.closest("#body .ln"); if (l && !rec) { cur = +l.dataset.i; go(0); } });
+  const l = e.target.closest("#body .ln"); if (l && !rec && view === "song") { cur = +l.dataset.i; go(0); } });
 app.addEventListener("input", e => { if (e.target.id === "q") { q = e.target.value; $("#list").innerHTML = listHTML(); } if (e.target.id === "x") preview(); });
 dock.addEventListener("input", e => { if (e.target.id === "spd") { S.sec = +e.target.value; $("#spv").textContent = S.sec; keep(); } });
 app.addEventListener("change", async e => { if (e.target.id === "pdf" && e.target.files[0]) return leerPDF(e.target.files[0]); if (e.target.id !== "file" || !e.target.files[0]) return;
@@ -485,7 +493,10 @@ app.addEventListener("change", async e => { if (e.target.id === "pdf" && e.targe
 document.addEventListener("keydown", e => { if (view !== "song" || e.target.closest("input,textarea")) return; // sirve con pedales Bluetooth
   const k = e.key; if (k === " ") { e.preventDefault(); if (!e.repeat) rec ? act.tap() : act.play(); } else if (!rec && ["ArrowDown", "PageDown", "ArrowRight"].includes(k)) { e.preventDefault(); go(1); } else if (!rec && ["ArrowUp", "PageUp", "ArrowLeft"].includes(k)) { e.preventDefault(); go(-1); } });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (play) pause(); } });
-look(); render();
+</script>
+<script src="salas.js"></script>
+<script>
+Object.assign(act, actSala); entra(); look(); render();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>

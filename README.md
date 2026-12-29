@@ -27,6 +27,16 @@ En el repositorio: **Settings → Pages → Deploy from a branch → `main` / `(
 - Toca un acorde para escucharlo.
 - Con teclado o pedal Bluetooth: espacio para empezar o pausar, flechas o Re Pág/Av Pág para cambiar de línea.
 
+## Cantar con otros
+
+**Cantar con otros** abre una sala y te da un link y un código QR. Quien entre ve la canción que tienes abierta, y la letra avanza junto contigo, por tiempo o siguiendo tu voz. No necesita cuenta ni tener la canción.
+
+- Cada persona ajusta en su celular el tamaño de letra y si quiere ver los acordes.
+- Si cambias de canción o de tono, a los demás también les cambia.
+- La sala sigue abierta aunque recargues la página, hasta que la cierres o pasen 12 horas.
+
+Usa Supabase Realtime (proyecto `cancionero`), que solo pasa los mensajes entre los celulares. En el plan gratis, Supabase puede pausar el proyecto si no se usa por cerca de una semana; se reactiva desde su panel.
+
 ## Dónde quedan las canciones
 
-Solo en el navegador de cada persona. No se suben a este repositorio, que es público: las letras suelen tener derechos de autor. **Guardar respaldo** descarga un archivo para pasarlas a otro celular.
+Solo en el navegador de cada persona. Con una sala abierta, la canción que cantas se envía a quienes entraron, pero no se guarda en internet. No se suben a este repositorio, que es público: las letras suelen tener derechos de autor. **Guardar respaldo** descarga un archivo para pasarlas a otro celular.

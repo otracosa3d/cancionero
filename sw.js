@@ -1,6 +1,6 @@
 // Permite abrir el cancionero sin internet: usa la red si hay, y la copia guardada si no.
-const CACHE = "cancionero-2";
-self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./", "importar.js"]))); });
+const CACHE = "cancionero-3";
+self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./", "importar.js", "salas.js"]))); });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
